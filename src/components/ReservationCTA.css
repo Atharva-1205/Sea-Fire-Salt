@@ -1,0 +1,69 @@
+.reservation-cta {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--plum);
+  color: var(--ivory);
+  padding-block: clamp(4.75rem, 9.5vw, 8.25rem);
+  text-align: center;
+}
+
+.reservation-cta__botanical-tr,
+.reservation-cta__botanical-bl {
+  position: absolute;
+  width: clamp(190px, 24vw, 310px);
+  height: auto;
+  color: var(--seafoam);
+  pointer-events: none;
+}
+
+.reservation-cta__botanical-tr {
+  top: -16px;
+  right: -16px;
+}
+
+.reservation-cta__botanical-bl {
+  bottom: -16px;
+  left: -16px;
+  transform: rotate(180deg);
+}
+
+.reservation-cta__inner {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.35rem;
+}
+
+.reservation-cta__heading {
+  font-size: clamp(2.65rem, 5.5vw, 4.4rem);
+  color: var(--ivory);
+  font-weight: 500;
+}
+
+.reservation-cta__text {
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  color: rgba(255, 249, 232, 0.86);
+  max-width: 44ch;
+}
+
+.reservation-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+.reservation-cta__meta {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--seafoam);
+  opacity: 0.82;
+}
+

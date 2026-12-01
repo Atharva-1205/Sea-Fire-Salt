@@ -1,0 +1,117 @@
+.location-section {
+  padding-block: var(--section-py);
+  background-color: var(--ivory);
+}
+
+.location-section__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: center;
+}
+
+.location-section__info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.location-section__heading {
+  font-size: clamp(2.2rem, 4vw, 3.25rem);
+  color: var(--forest);
+}
+
+.location-section__card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding: 1.75rem;
+  background-color: var(--seafoam-soft);
+  border: 1px solid var(--border-forest);
+  border-radius: var(--radius-sm);
+}
+
+.location-section__block {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.location-section__icon {
+  margin-top: 4px;
+  color: var(--plum);
+  flex-shrink: 0;
+}
+
+.location-section__name {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--forest);
+  margin-bottom: 0.35rem;
+}
+
+.location-section__address {
+  font-size: 0.96rem;
+  color: var(--charcoal);
+  line-height: 1.6;
+}
+
+.location-section__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--charcoal-muted);
+  margin-bottom: 0.25rem;
+}
+
+.location-section__phone {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--plum);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--transition-base);
+}
+
+.location-section__phone:hover {
+  border-color: var(--plum);
+}
+
+.location-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+
+.location-section__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-forest);
+  box-shadow: var(--shadow-soft);
+}
+
+.location-section__frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.location-section__caption {
+  padding: 0.85rem 1.25rem;
+  background-color: var(--ivory-soft);
+  border-top: 1px solid var(--border-forest);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+@media (max-width: 900px) {
+  .location-section__grid {
+    grid-template-columns: 1fr;
+  }
+}
+

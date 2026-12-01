@@ -1,0 +1,277 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  background-color: var(--ivory);
+  color: var(--charcoal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: 1.68;
+  background-color: var(--ivory);
+  color: var(--charcoal);
+  overflow-x: clip;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  margin: 0;
+  color: var(--forest);
+}
+
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background-color: currentColor;
+  opacity: 0.55;
+}
+
+.eyebrow--light {
+  color: var(--seafoam);
+}
+
+.eyebrow--plum {
+  color: var(--plum);
+}
+
+/* Editorial Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.92rem 1.85rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base),
+    border-color var(--transition-base),
+    transform var(--transition-base);
+  white-space: nowrap;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+
+.btn--plum {
+  background-color: var(--plum);
+  color: var(--ivory);
+  border-color: var(--plum);
+}
+
+.btn--plum:hover {
+  background-color: var(--plum-deep);
+  border-color: var(--plum-deep);
+  transform: translateY(-1px);
+}
+
+.btn--ivory {
+  background-color: var(--ivory);
+  color: var(--plum);
+  border-color: var(--ivory);
+}
+
+.btn--ivory:hover {
+  background-color: var(--seafoam);
+  border-color: var(--seafoam);
+  color: var(--forest-deep);
+  transform: translateY(-1px);
+}
+
+.btn--outline-ivory {
+  background-color: rgba(255, 249, 232, 0.08);
+  color: var(--ivory);
+  border-color: rgba(255, 249, 232, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.btn--outline-ivory:hover {
+  background-color: var(--ivory);
+  color: var(--plum);
+  border-color: var(--ivory);
+  transform: translateY(-1px);
+}
+
+.btn--outline-forest {
+  background-color: transparent;
+  color: var(--forest);
+  border-color: rgba(40, 86, 60, 0.42);
+}
+
+.btn--outline-forest:hover {
+  background-color: var(--forest);
+  color: var(--ivory);
+  border-color: var(--forest);
+  transform: translateY(-1px);
+}
+
+.btn--sm {
+  padding: 0.65rem 1.25rem;
+  font-size: 0.75rem;
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 720ms var(--ease-editorial),
+    transform 720ms var(--ease-editorial);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .btn,
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dietary FSSAI-style Marks */
+.diet-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 2px;
+  border: 1.4px solid;
+  flex-shrink: 0;
+}
+
+.diet-mark--veg {
+  border-color: #216e39;
+}
+
+.diet-mark--veg::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #216e39;
+}
+
+.diet-mark--non-veg {
+  border-color: #8f1d2c;
+}
+
+.diet-mark--non-veg::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid #8f1d2c;
+}
+
+.diet-mark--both {
+  border-color: #216e39;
+  position: relative;
+}
+
+.diet-mark--both::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #216e39 50%, #8f1d2c 50%);
+}
+

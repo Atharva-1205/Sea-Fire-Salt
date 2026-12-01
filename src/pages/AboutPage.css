@@ -1,0 +1,387 @@
+/* 1. About Hero */
+.about-hero {
+  position: relative;
+  min-height: clamp(480px, 76svh, 740px);
+  display: flex;
+  align-items: flex-end;
+  padding-top: 110px;
+  padding-bottom: clamp(3rem, 7vh, 5rem);
+  overflow: hidden;
+  background-color: #191614;
+}
+
+.about-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.about-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.about-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(22, 16, 20, 0.56) 0%,
+    rgba(22, 16, 20, 0.42) 45%,
+    rgba(22, 16, 20, 0.85) 100%
+  );
+}
+
+.about-hero__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.about-hero__title {
+  max-width: 780px;
+  font-size: clamp(2.35rem, 5.8vw, 4.9rem);
+  line-height: 1.04;
+  color: var(--ivory);
+}
+
+/* 2. Our Story */
+.story-section {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--section-py);
+  background-color: var(--ivory);
+}
+
+.story-section__botanical {
+  position: absolute;
+  top: -24px;
+  right: -24px;
+  width: clamp(190px, 25vw, 310px);
+  color: var(--forest);
+  pointer-events: none;
+}
+
+.story-section__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: center;
+}
+
+.story-section__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.story-section__heading {
+  font-size: clamp(2.25rem, 4.2vw, 3.35rem);
+}
+
+.story-section__lead {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 1.8vw, 1.48rem);
+  line-height: 1.45;
+  color: var(--plum);
+}
+
+.story-section__text {
+  color: var(--charcoal-muted);
+}
+
+.story-section__actions {
+  margin-top: 0.25rem;
+}
+
+.story-section__photo {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-forest);
+  box-shadow: var(--shadow-soft);
+}
+
+.story-section__photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* 3. The Experience Pillars */
+.pillars-section {
+  padding-block: var(--section-py);
+  background-color: var(--seafoam-soft);
+  border-top: 1px solid var(--border-forest);
+  border-bottom: 1px solid var(--border-forest);
+}
+
+.pillars-section__header {
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.pillars-section__title {
+  font-size: clamp(2.4rem, 4.5vw, 3.55rem);
+}
+
+.pillars-section__sub {
+  color: var(--charcoal-muted);
+}
+
+.pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.pillar-card {
+  background-color: var(--ivory);
+  border: 1px solid var(--border-forest);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pillar-card__media {
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+
+.pillar-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pillar-card__body {
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.pillar-card__num {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--plum);
+}
+
+.pillar-card__title {
+  font-size: 2.15rem;
+  color: var(--forest);
+}
+
+.pillar-card__text {
+  font-size: 0.94rem;
+  color: var(--charcoal-muted);
+}
+
+/* 4. Editorial Image Gallery */
+.gallery-section {
+  padding-block: var(--section-py);
+  background-color: var(--ivory);
+}
+
+.gallery-section__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.25rem);
+}
+
+.gallery-section__title {
+  font-size: clamp(2.35rem, 4.5vw, 3.55rem);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.gallery-tile--wide {
+  grid-column: span 2;
+}
+
+.gallery-tile__btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 290px;
+  max-height: 390px;
+  padding: 0;
+  border: 1px solid var(--border-forest);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--ivory-soft);
+  text-align: left;
+}
+
+.gallery-tile__btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 650ms var(--ease-editorial);
+}
+
+.gallery-tile__btn:hover img {
+  transform: scale(1.04);
+}
+
+.gallery-tile__overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2.25rem 1.25rem 1.15rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(25, 22, 20, 0.85) 100%);
+  color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.gallery-tile__cat {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--seafoam);
+}
+
+.gallery-tile__cap {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: rgba(255, 249, 232, 0.94);
+}
+
+/* 5. About Final CTA */
+.about-cta {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--plum);
+  color: var(--ivory);
+  padding-block: clamp(4.75rem, 9vw, 7.5rem);
+  text-align: center;
+}
+
+.about-cta__botanical {
+  position: absolute;
+  bottom: -20px;
+  left: -20px;
+  width: clamp(200px, 24vw, 300px);
+  color: var(--seafoam);
+  transform: rotate(180deg);
+  pointer-events: none;
+}
+
+.about-cta__inner {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.about-cta__heading {
+  font-size: clamp(2.5rem, 5.2vw, 4.15rem);
+  color: var(--ivory);
+}
+
+.about-cta__text {
+  color: rgba(255, 249, 232, 0.85);
+  max-width: 48ch;
+}
+
+.about-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+/* Lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background-color: rgba(18, 16, 15, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.lightbox__close {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  background-color: rgba(255, 249, 232, 0.14);
+  border: 1px solid rgba(255, 249, 232, 0.3);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  color: var(--ivory);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox__inner {
+  max-width: 960px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lightbox__inner img {
+  width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: var(--radius-xs);
+}
+
+.lightbox__meta {
+  color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lightbox__meta span {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--seafoam);
+}
+
+@media (max-width: 960px) {
+  .story-section__grid,
+  .pillars-grid,
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-tile--wide {
+    grid-column: span 1;
+  }
+}
+
