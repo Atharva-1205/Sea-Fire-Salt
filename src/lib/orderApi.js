@@ -1,0 +1,77 @@
+export class QrApiError extends Error {
+  constructor(message, status, code = 'QR_API_ERROR', details = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function getDirectFallbackBase() {
+  const configured = import.meta.env?.VITE_HMS_API_URL;
+  if (configured) return configured.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+    return `${window.location.protocol}//${window.location.hostname}:4000`;
+  }
+  return 'http://127.0.0.1:4000';
+}
+
+export async function qrApiRequest(path, options = {}) {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const configured = import.meta.env?.VITE_HMS_API_URL?.replace(/\/$/, '') || '';
+  const primaryUrl = `${configured}${normalizedPath}`;
+
+  const headers = new Headers(options.headers || {});
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  let response;
+  try {
+    response = await fetch(primaryUrl, { ...options, headers });
+  } catch {
+    const fallbackUrl = `${getDirectFallbackBase()}${normalizedPath}`;
+    try {
+      response = await fetch(fallbackUrl, { ...options, headers });
+    } catch {
+      throw new QrApiError(
+        'Unable to reach the restaurant ordering server. Please check Wi-Fi connection.',
+        0,
+        'NETWORK_UNREACHABLE'
+      );
+    }
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json') && !configured) {
+    const fallbackUrl = `${getDirectFallbackBase()}${normalizedPath}`;
+    if (fallbackUrl !== primaryUrl) {
+      response = await fetch(fallbackUrl, { ...options, headers });
+    }
+  }
+
+  let payload = null;
+  const finalType = response.headers.get('content-type') || '';
+  if (finalType.includes('application/json')) {
+    payload = await response.json();
+  }
+
+  if (!response.ok) {
+    const errObj = payload && typeof payload === 'object' ? payload.error : null;
+    const message =
+      (errObj && errObj.message) || `Ordering service error (${response.status})`;
+    const code = (errObj && errObj.code) || 'QR_API_ERROR';
+    throw new QrApiError(message, response.status, code, errObj?.details ?? null);
+  }
+
+  return payload;
+}
+
+export function formatInr(amount) {
+  const num = Number(amount ?? 0);
+  return `₹${new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isNaN(num) ? 0 : num)}`;
+}
+

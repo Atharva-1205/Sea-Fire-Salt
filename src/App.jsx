@@ -5,6 +5,7 @@ import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { MenuPage } from './pages/MenuPage';
 import { AboutPage } from './pages/AboutPage';
+import { TableOrderPage } from './pages/TableOrderPage';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -18,10 +19,21 @@ function ScrollToTop() {
   return null;
 }
 
-export function App() {
+function AppShell() {
+  const { pathname } = useLocation();
+  const isHiddenQrOrderRoute = pathname.startsWith('/order/');
+
+  if (isHiddenQrOrderRoute) {
+    return (
+      <Routes>
+        <Route path="/order/:tableToken" element={<TableOrderPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
+
   return (
-    <BrowserRouter>
-      <ScrollToTop />
+    <>
       <a href="#main-content" className="sr-only">
         Skip to main content
       </a>
@@ -30,11 +42,21 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/menu" element={<MenuPage />} />
+          <Route path="/order-menu" element={<TableOrderPage isPublicBrowse />} />
           <Route path="/about-us" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <Footer />
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <AppShell />
     </BrowserRouter>
   );
 }

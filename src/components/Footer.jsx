@@ -29,6 +29,9 @@ export function Footer() {
                 <Link to="/menu">Menu</Link>
               </li>
               <li>
+                <Link to="/order-menu">Order Menu</Link>
+              </li>
+              <li>
                 <Link to="/about-us">About Us</Link>
               </li>
             </ul>

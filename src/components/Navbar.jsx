@@ -78,6 +78,16 @@ export function Navbar() {
               </li>
               <li>
                 <NavLink
+                  to="/order-menu"
+                  className={({ isActive }) =>
+                    `site-nav__link ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  Order Menu
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
                   to="/about-us"
                   className={({ isActive }) =>
                     `site-nav__link ${isActive ? 'is-active' : ''}`
@@ -146,12 +156,23 @@ export function Navbar() {
               </li>
               <li>
                 <NavLink
-                  to="/about-us"
+                  to="/order-menu"
                   className={({ isActive }) =>
                     `mobile-drawer__link ${isActive ? 'is-active' : ''}`
                   }
                 >
                   <span className="mobile-drawer__num">03</span>
+                  <span>Order Menu</span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/about-us"
+                  className={({ isActive }) =>
+                    `mobile-drawer__link ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  <span className="mobile-drawer__num">04</span>
                   <span>About Us</span>
                 </NavLink>
               </li>
