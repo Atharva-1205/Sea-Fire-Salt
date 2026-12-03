@@ -7,6 +7,17 @@ export class QrApiError extends Error {
   }
 }
 
+function isLocalNetworkHost(hostname) {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.local') ||
+    /^10\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname)
+  );
+}
+
 function getDirectFallbackBase() {
   const configured = import.meta.env?.VITE_HMS_API_URL;
   if (configured) return configured.replace(/\/$/, '');
@@ -20,6 +31,10 @@ export async function qrApiRequest(path, options = {}) {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const configured = import.meta.env?.VITE_HMS_API_URL?.replace(/\/$/, '') || '';
   const primaryUrl = `${configured}${normalizedPath}`;
+  const canTryLocalDirectPort =
+    !configured &&
+    typeof window !== 'undefined' &&
+    isLocalNetworkHost(window.location.hostname);
 
   const headers = new Headers(options.headers || {});
   if (options.body && !headers.has('Content-Type')) {
@@ -30,6 +45,13 @@ export async function qrApiRequest(path, options = {}) {
   try {
     response = await fetch(primaryUrl, { ...options, headers });
   } catch {
+    if (!canTryLocalDirectPort) {
+      throw new QrApiError(
+        'Unable to reach the restaurant ordering server. Please check Wi-Fi connection.',
+        0,
+        'NETWORK_UNREACHABLE'
+      );
+    }
     const fallbackUrl = `${getDirectFallbackBase()}${normalizedPath}`;
     try {
       response = await fetch(fallbackUrl, { ...options, headers });
@@ -44,6 +66,13 @@ export async function qrApiRequest(path, options = {}) {
 
   const contentType = response.headers.get('content-type') || '';
   if (response.ok && !contentType.includes('application/json') && !configured) {
+    if (!canTryLocalDirectPort) {
+      throw new QrApiError(
+        'Restaurant ordering backend unavailable on static host.',
+        404,
+        'BACKEND_UNAVAILABLE'
+      );
+    }
     const fallbackUrl = `${getDirectFallbackBase()}${normalizedPath}`;
     if (fallbackUrl !== primaryUrl) {
       try {

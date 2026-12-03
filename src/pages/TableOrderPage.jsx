@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { formatInr, QrApiError, qrApiRequest } from '../lib/orderApi';
 import { MENU_CATEGORIES } from '../data/menuData';
+import { DRINKS_CATEGORIES } from '../data/drinksCatalog';
 import { DISH_PHOTO_BY_NAME } from '../data/dishPhotoMap';
 import { DietIndicator, MenuDishCard } from '../components/order/MenuDishCard';
 import { OrderCartPanel } from '../components/order/OrderCartPanel';
@@ -194,12 +195,51 @@ function getStorageKey(tableToken) {
 }
 
 function buildLocalMenuFallback() {
-  return {
-    categories: MENU_CATEGORIES.map((cat) => ({
+  const combinedCategories = [
+    ...MENU_CATEGORIES.map((cat) => ({
       id: cat.id,
       slug: cat.id,
       name: cat.label,
+      defaultImage: null,
+      items: cat.items,
+    })),
+    ...DRINKS_CATEGORIES.map((cat) => ({
+      id: cat.slug,
+      slug: cat.slug,
+      name: cat.name,
+      defaultImage: cat.defaultImage || null,
+      items: cat.items,
+    })),
+  ];
+
+  return {
+    categories: combinedCategories.map((cat) => ({
+      id: cat.id,
+      slug: cat.slug,
+      name: cat.name,
       items: cat.items.map((item, idx) => {
+        if (Array.isArray(item.variants)) {
+          return {
+            id: `${cat.slug}-${idx}`,
+            name: item.name,
+            description: item.description || '',
+            dietType: item.dietType || 'VEG',
+            isChefSpecial: Boolean(item.isChefSpecial),
+            isAvailable: true,
+            isApc: Boolean(item.isApc),
+            basePrice: Number(item.basePrice ?? 0),
+            taxRatePercent: 5,
+            imageUrl: item.imageUrl || cat.defaultImage || matchDishPhoto(item.name),
+            variants: item.variants.map((v, vIdx) => ({
+              id: `${cat.slug}-${idx}-v${vIdx}`,
+              name: v.name,
+              price: Number(v.price),
+              isDefault: Boolean(v.isDefault),
+            })),
+            addons: [],
+          };
+        }
+
         const rawPrice = String(item.price ?? '0').trim();
         const isApc = rawPrice.toUpperCase() === 'APC';
         const parts = isApc
@@ -236,7 +276,7 @@ function buildLocalMenuFallback() {
           isApc,
           basePrice: parts[0] ?? 0,
           taxRatePercent: 5,
-          imageUrl: matchDishPhoto(item.name),
+          imageUrl: matchDishPhoto(item.name) || cat.defaultImage,
           variants,
           addons: [],
         };
