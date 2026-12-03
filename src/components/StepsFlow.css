@@ -29,7 +29,7 @@
 /* Text & Media Placement (Zig-Zag) */
 .sf-copy {
   position: relative;
-  z-index: 3;
+  z-index: 10;
   padding-left: 52px;
   display: flex;
   flex-direction: column;
@@ -38,7 +38,7 @@
 
 .sf-media {
   position: relative;
-  z-index: 3;
+  z-index: 10;
 }
 
 .sf-step.is-reversed .sf-copy {
@@ -138,12 +138,11 @@
   transform: scale(1.03);
 }
 
-/* Rail System */
+/* Rail System - keeps shared stacking context with fish & ripple overlays */
 .sf-rail {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
 }
 
 .sf-wave-vert {
@@ -154,10 +153,11 @@
   width: 44px;
   height: 100%;
   overflow: visible;
+  z-index: 2;
 }
 
 .sf-step.is-reversed .sf-wave-vert {
-  left: calc(50% - 21px);
+  left: calc(50% - 22px);
 }
 
 .sf-wave-horiz {
@@ -167,254 +167,120 @@
   width: 50%;
   height: 36px;
   overflow: visible;
+  z-index: 2;
 }
 
 .sf-wave-track {
   fill: none;
-  stroke: rgba(74, 142, 155, 0.28);
-  stroke-width: 2.25px;
+  stroke: rgba(68, 134, 138, 0.22);
+  stroke-width: 1.9px;
   stroke-linecap: round;
 }
 
 .sf-wave-accent {
   fill: none;
   stroke: #347785;
-  stroke-width: 3px;
+  stroke-width: 2.5px;
   stroke-linecap: round;
 }
 
-/* Step Dot */
-.sf-dot {
-  position: absolute;
-  left: calc(var(--sf-line-w) / 2);
-  top: 50%;
-  width: var(--sf-dot);
-  height: var(--sf-dot);
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.85);
-  background-color: #F5F4F0;
-  border: 2px solid var(--sf-track);
-  z-index: 4;
-  transition:
-    border-color 320ms ease,
-    background-color 320ms ease,
-    transform 320ms var(--ease-editorial),
-    box-shadow 320ms ease;
-}
-
-.sf-step.is-reversed .sf-dot {
-  left: calc(50% + var(--sf-line-w) / 2);
-}
-
-.sf-dot.is-lit {
-  background-color: var(--sf-accent);
-  border-color: var(--sf-accent);
-  transform: translate(-50%, -50%) scale(1.05);
-  box-shadow: 0 0 0 5px rgba(80, 23, 68, 0.14);
-}
-
-/* Small Pond Start & Serving Plate End Endpoints */
+/* Translucent Origin & Serving Plate Endpoints */
 .sf-endpoint {
   position: absolute;
   left: 1px;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 5;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
-.sf-endpoint--pond {
-  filter: drop-shadow(0 6px 14px rgba(35, 84, 97, 0.24));
-}
-
-.sf-endpoint--pond-front {
-  z-index: 7;
-}
-
-.sf-pond-svg,
-.sf-pond-front-svg {
+.sf-origin-ripple-svg,
+.sf-water-surface-svg {
   display: block;
-}
-
-.sf-pond-ripple {
-  transform-origin: 33px 24px;
-  animation: pondRipple 3.2s ease-in-out infinite;
-}
-
-.sf-pond-ripple--2 {
-  animation-delay: -1.6s;
-}
-
-@keyframes pondRipple {
-  0%,
-  100% {
-    transform: scale(0.92);
-    opacity: 0.78;
-  }
-  50% {
-    transform: scale(1.12);
-    opacity: 0.32;
-  }
 }
 
 .sf-endpoint--end {
   width: 44px;
   height: 44px;
-  filter: drop-shadow(0 6px 14px rgba(24, 18, 19, 0.2));
-  transition: transform 360ms var(--ease-editorial);
+  z-index: 4;
+  filter: drop-shadow(0 6px 14px rgba(24, 18, 19, 0.16));
+  transition: transform 320ms var(--ease-editorial);
 }
 
 .sf-endpoint--end.is-lit {
-  transform: translate(-50%, -50%) scale(1.12);
+  transform: translate(-50%, -50%) scale(1.08);
 }
 
-/* Water Puddles along the Path */
-.sf-puddle {
+/* Translucent Water-Surface Ripples along the Path */
+.sf-ripple-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  z-index: 4;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
-.sf-puddle--front {
-  z-index: 7;
+.sf-water-surface-svg {
+  transition: opacity 240ms ease;
 }
 
-.sf-puddle-svg,
-.sf-puddle-front-svg {
-  display: block;
-  transition: transform 300ms var(--ease-editorial);
+/* Scroll-Driven Dynamic Entry / Emergence Splash Layer */
+.sf-ripple-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
 }
 
-.sf-puddle-svg.is-lit,
-.sf-puddle-front-svg.is-lit {
-  transform: scale(1.06);
+.sf-dynamic-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
 }
 
-.sf-puddle-svg.is-lit {
-  filter: drop-shadow(0 4px 10px rgba(42, 94, 106, 0.25));
-}
-
-.sf-puddle-ripple {
-  transform-origin: 20px 12px;
-  opacity: 0;
-}
-
-.sf-puddle-svg.is-splashing .sf-puddle-ripple {
-  animation: puddleSplash 760ms ease-out forwards;
-}
-
-.sf-splash-drops {
-  opacity: 0;
-  transform-origin: 20px 10px;
-}
-
-.sf-puddle-front-svg.is-splashing .sf-splash-drops {
-  animation: puddleDropsBurst 650ms ease-out forwards;
-}
-
-@keyframes puddleSplash {
-  0% {
-    transform: scale(0.7);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
-
-@keyframes puddleDropsBurst {
-  0% {
-    opacity: 0.95;
-    transform: translateY(4px) scale(0.75);
-  }
-  45% {
-    opacity: 1;
-    transform: translateY(-7px) scale(1.1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(1px) scale(0.85);
-  }
-}
-
-/* Horizontal wavy bridge handled by .sf-wave-horiz */
-
-/* Subtle Corner Indicators */
-.sf-curve {
-  display: none;
-}
-
-/* 3D Swimming Fish Progress Marker */
+/* Scroll-Synchronized Swimming Fish Marker */
 .sf-fish-marker {
   position: absolute;
-  z-index: 6;
+  left: 0;
+  top: 0;
+  z-index: 7;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  perspective: 420px;
-  transform-style: preserve-3d;
-  filter: drop-shadow(0 12px 16px rgba(24, 12, 20, 0.42));
-  transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 220ms ease;
-  will-change: left, top, transform;
+  will-change: transform, opacity;
 }
 
 .sf-fish-marker.is-airborne {
   z-index: 8;
-  filter: drop-shadow(0 20px 22px rgba(24, 12, 20, 0.48));
+  filter: drop-shadow(0 12px 14px rgba(24, 14, 20, 0.36));
 }
 
 .sf-fish-marker.is-in-water {
-  z-index: 6;
-  filter: drop-shadow(0 4px 6px rgba(35, 84, 97, 0.3));
+  z-index: 5;
+  filter: drop-shadow(0 4px 7px rgba(34, 88, 94, 0.25));
+}
+
+.sf-fish-marker.is-submerged {
+  z-index: 4;
+  filter: saturate(0.65) hue-rotate(-14deg) brightness(0.95) blur(0.25px);
 }
 
 .sf-fish-svg {
   display: block;
-  transform-style: preserve-3d;
-  animation: fishSwim3D 2.2s ease-in-out infinite;
 }
 
-.sf-fish-tail {
-  transform-origin: 15px 20px;
-  animation: fishTailSwim 0.9s ease-in-out infinite;
-}
-
-@keyframes fishSwim3D {
-
-  0%,
-  100% {
-    transform: rotateY(-16deg) rotateX(8deg) translateZ(6px);
-  }
-
-  50% {
-    transform: rotateY(16deg) rotateX(-8deg) translateZ(10px);
-  }
-}
-
-@keyframes fishTailSwim {
-
-  0%,
-  100% {
-    transform: rotate(-10deg) rotateY(-24deg);
-  }
-
-  50% {
-    transform: rotate(10deg) rotateY(24deg);
-  }
-}
-
-/* Mobile Layout (Single Column Left Rail) */
+/* Mobile Layout (Single Column Left Rail with Responsive Swimming Fish & Ripples) */
 @media (max-width: 860px) {
   .sf-step {
     grid-template-columns: 1fr;
@@ -431,16 +297,11 @@
 
   .sf-copy,
   .sf-step.is-reversed .sf-copy {
-    padding-left: 38px;
+    padding-left: 54px;
   }
 
   .sf-media {
-    padding-left: 38px;
-  }
-
-  .sf-step.is-reversed .sf-wave-vert,
-  .sf-step.is-reversed .sf-dot {
-    left: 12px;
+    padding-left: 54px;
   }
 
   .sf-wave-vert,
@@ -448,44 +309,39 @@
     left: -9px;
   }
 
-  .sf-dot {
-    left: 12px;
-  }
-
-  .sf-dot,
-  .sf-step.is-reversed .sf-dot {
-    top: 2.85rem;
-  }
-
   .sf-wave-horiz,
-  .sf-puddle--horiz,
-  .sf-fish-marker {
+  .sf-ripple-node--horiz {
     display: none;
   }
 
-  .sf-endpoint,
-  .sf-puddle--vert {
-    left: 12px !important;
+  .sf-endpoint {
+    left: 13px !important;
+  }
+
+  .sf-ripple-node--vert {
+    left: calc(13px + var(--rx, 0px)) !important;
+    transform: translate(-50%, -50%) scale(0.76);
+  }
+
+  .sf-fish-svg {
+    width: 34px;
+    height: 21px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sf-wave-accent {
-    stroke-dashoffset: 0 !important;
+    clip-path: none !important;
   }
 
-  .sf-fish-tail,
-  .sf-fish-svg,
-  .sf-pond-ripple,
-  .sf-puddle-ripple,
-  .sf-puddle-front-svg.is-splashing .sf-splash-drops {
-    animation: none;
+  .sf-ripple-overlay {
+    display: none;
   }
 
-  .sf-dot,
   .sf-link,
   .sf-figure img,
-  .sf-fish-marker {
+  .sf-endpoint--end,
+  .sf-water-surface-svg {
     transition: none;
   }
 }
