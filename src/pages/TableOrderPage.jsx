@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowRight,
   CakeSlice,
   CheckCircle2,
   ChefHat,
+  ChevronDown,
   Clock,
   Fish,
-  Flame,
   LayoutGrid,
+  Martini,
   RefreshCw,
   Search,
   ShoppingBag,
   Soup,
   UserCheck,
   Utensils,
-  Wine,
+  Wheat,
   X,
 } from 'lucide-react';
 import { formatInr, QrApiError, qrApiRequest } from '../lib/orderApi';
@@ -40,18 +42,20 @@ const PHOTO_BY_NAME = Object.fromEntries(
 );
 
 function resolveMenuPhoto(imageUrl, dishName = '') {
-  if (!imageUrl) {
-    return dishName ? matchDishPhoto(dishName) : null;
-  }
-  if (
-    imageUrl.startsWith('data:') ||
-    imageUrl.startsWith('http') ||
-    imageUrl.startsWith('/')
-  ) {
+  const mappedDish = dishName ? matchDishPhoto(dishName) : null;
+  if (mappedDish) return mappedDish;
+
+  if (!imageUrl) return null;
+  if (imageUrl.startsWith('data:') || imageUrl.startsWith('http')) {
     return imageUrl;
   }
+
   const filename = imageUrl.split('/').pop();
-  return PHOTO_BY_NAME[filename] || (dishName ? matchDishPhoto(dishName) : null);
+  if (filename && PHOTO_BY_NAME[filename]) {
+    return PHOTO_BY_NAME[filename];
+  }
+
+  return imageUrl.startsWith('/') ? imageUrl : null;
 }
 
 function matchDishPhoto(name) {
@@ -59,47 +63,46 @@ function matchDishPhoto(name) {
   return filename ? PHOTO_BY_NAME[filename] || null : null;
 }
 
-const SECTION_GROUP_META = [
+const MAIN_MENU_GROUPS = [
   {
-    key: 'soups-starters',
-    label: 'Soups & Starters',
+    key: 'soup-and-starters',
+    label: 'Soup & Starters',
     icon: Soup,
-    slugs: ['soups-and-starters', 'vegetarian-starters'],
+    slugs: ['soups-and-starters', 'vegetarian-starters', 'non-vegetarian-starters'],
+    isDrink: false,
   },
   {
-    key: 'seafood',
-    label: 'Seafood',
+    key: 'mains',
+    label: 'Mains',
     icon: Fish,
-    slugs: ['seafood-specialities'],
+    slugs: ['seafood-specialities', 'vegetarian-main-course', 'non-vegetarian-main-course'],
+    isDrink: false,
   },
   {
-    key: 'grills-kebabs',
-    label: 'Grills & Kebabs',
-    icon: Flame,
-    slugs: ['non-vegetarian-starters'],
-  },
-  {
-    key: 'mains-biryani',
-    label: 'Mains & Biryani',
+    key: 'biryani-thali-and-rice-dal',
+    label: 'Biryani, Thali & Rice Dal',
     icon: Utensils,
-    slugs: [
-      'vegetarian-main-course',
-      'non-vegetarian-main-course',
-      'biryani-thali-and-rice',
-      'dal-and-sides',
-      'indian-breads',
-    ],
+    slugs: ['biryani-thali-and-rice'],
+    isDrink: false,
+  },
+  {
+    key: 'sides-and-breads',
+    label: 'Sides & Breads',
+    icon: Wheat,
+    slugs: ['dal-and-sides', 'indian-breads'],
+    isDrink: false,
   },
   {
     key: 'desserts',
     label: 'Desserts',
     icon: CakeSlice,
     slugs: ['desserts'],
+    isDrink: false,
   },
   {
-    key: 'beverages',
-    label: 'Beverages',
-    icon: Wine,
+    key: 'drinks-and-bar',
+    label: 'Drinks & Bar',
+    icon: Martini,
     slugs: [
       'cocktails-liit-sangria',
       'whiskey-scotch-single-malt',
@@ -109,8 +112,69 @@ const SECTION_GROUP_META = [
       'beverages',
       'mocktails',
     ],
+    isDrink: true,
   },
 ];
+
+const BAR_CATEGORY_SLUGS = new Set([
+  'cocktails-liit-sangria',
+  'whiskey-scotch-single-malt',
+  'beer-and-breezers',
+  'wines-and-sparkling',
+  'vodka-gin-tequila-rum',
+  'beverages',
+  'mocktails',
+]);
+
+function buildDrinksSubCategories(catBySlug, filterItems) {
+  const getItems = (slug) => catBySlug.get(slug)?.items || [];
+
+  const cocktails = getItems('cocktails-liit-sangria');
+  const whiskeys = getItems('whiskey-scotch-single-malt');
+  const beerAndBreezers = getItems('beer-and-breezers');
+  const wines = getItems('wines-and-sparkling');
+  const mixedSpirits = getItems('vodka-gin-tequila-rum');
+  const extraBev = [...getItems('beverages'), ...getItems('mocktails')];
+
+  const isBreezerItem = (item) =>
+    /breezer/i.test(item.name || '') || /breezer/i.test(item.description || '');
+  const descEquals = (item, ...labels) => {
+    const d = String(item.description || '').trim().toLowerCase();
+    return labels.some((lbl) => d === lbl);
+  };
+
+  const breezers = beerAndBreezers.filter(isBreezerItem);
+  const beers = beerAndBreezers.filter((item) => !isBreezerItem(item));
+  const vodkaGin = mixedSpirits.filter((item) => descEquals(item, 'vodka', 'gin'));
+  const tequilaLiqueurs = mixedSpirits.filter((item) =>
+    descEquals(item, 'tequila', 'liqueurs')
+  );
+  const rumBrandy = mixedSpirits.filter((item) => descEquals(item, 'rum', 'brandy'));
+  const otherSpirits = mixedSpirits.filter(
+    (item) => !descEquals(item, 'vodka', 'gin', 'tequila', 'liqueurs', 'rum', 'brandy')
+  );
+
+  return [
+    { key: 'cocktails-liit-sangria', label: 'Cocktails, LIIT & Sangria', items: cocktails },
+    { key: 'whiskey-scotch-single-malt', label: 'Whiskey, Scotch & Single Malt', items: whiskeys },
+    { key: 'draught-and-bottled-beer', label: 'Draught & Bottled Beer', items: beers },
+    { key: 'breezer-and-wines', label: 'Breezer & Wines', items: [...breezers, ...wines] },
+    { key: 'vodka-and-gin', label: 'Vodka & Gin', items: vodkaGin },
+    { key: 'tequila-and-liqueurs', label: 'Tequila & Liqueurs', items: tequilaLiqueurs },
+    { key: 'rum-and-brandy', label: 'Rum & Brandy', items: rumBrandy },
+    {
+      key: 'other-bar-beverages',
+      label: 'Beverages & Specials',
+      items: [...otherSpirits, ...extraBev],
+    },
+  ]
+    .map((bucket) => ({
+      key: bucket.key,
+      label: bucket.label,
+      items: filterItems(bucket.items),
+    }))
+    .filter((bucket) => bucket.items.length > 0);
+}
 
 const STATUS_META = {
   DRAFT: { label: 'Received', step: 1 },
@@ -200,6 +264,9 @@ export function TableOrderPage({ isPublicBrowse = false }) {
   // Menu navigation, search & filters
   const [activeView, setActiveView] = useState('MENU'); // MENU | ORDERS (on active QR table)
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
+  const [openCategories, setOpenCategories] = useState({});
+  const [openSubAccordions, setOpenSubAccordions] = useState({});
+  const [manualFilterCollapsed, setManualFilterCollapsed] = useState({});
   const [dietFilter, setDietFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const sectionRefs = useRef({});
@@ -436,7 +503,13 @@ export function TableOrderPage({ isPublicBrowse = false }) {
     }
   };
 
-  // Dynamic category sections built directly from the loaded menu database
+  const hasActiveFilter = search.trim().length > 0 || dietFilter !== 'ALL';
+
+  useEffect(() => {
+    setManualFilterCollapsed({});
+  }, [search, dietFilter]);
+
+  // Dynamic Main Menu category sections built directly from the loaded menu database
   const { dynamicSections, sidebarCategories } = useMemo(() => {
     const categories = tableData?.menu?.categories || [];
     const q = search.trim().toLowerCase();
@@ -465,35 +538,63 @@ export function TableOrderPage({ isPublicBrowse = false }) {
         return true;
       });
 
-    const catBySlug = new Map(categories.map((c) => [c.slug, c]));
+    const catBySlug = new Map(categories.map((c) => [c.slug || c.id, c]));
     const assignedSlugs = new Set();
 
-    const groupedAll = SECTION_GROUP_META.map((sec) => {
-      const items = [];
-      for (const slug of sec.slugs) {
+    const groupedAll = MAIN_MENU_GROUPS.map((grp) => {
+      if (grp.isDrink) {
+        for (const slug of grp.slugs) {
+          if (catBySlug.has(slug)) assignedSlugs.add(slug);
+        }
+        const subCategories = buildDrinksSubCategories(catBySlug, filterItems);
+        const totalCount = subCategories.reduce((sum, sc) => sum + sc.items.length, 0);
+        return {
+          key: grp.key,
+          label: grp.label,
+          icon: grp.icon,
+          isDrink: true,
+          subCategories,
+          totalCount,
+        };
+      }
+
+      const subCategories = [];
+      for (const slug of grp.slugs) {
         const cat = catBySlug.get(slug);
         if (!cat) continue;
         assignedSlugs.add(slug);
-        items.push(...cat.items);
+        const filtered = filterItems(cat.items || []);
+        if (filtered.length > 0) {
+          subCategories.push({
+            key: cat.slug || cat.id,
+            label: cat.name,
+            items: filtered,
+          });
+        }
       }
+      const totalCount = subCategories.reduce((sum, sc) => sum + sc.items.length, 0);
       return {
-        key: sec.key,
-        label: sec.label,
-        icon: sec.icon,
-        allItems: items,
-        items: filterItems(items),
+        key: grp.key,
+        label: grp.label,
+        icon: grp.icon,
+        isDrink: false,
+        subCategories,
+        totalCount,
       };
-    }).filter((sec) => sec.allItems.length > 0);
+    }).filter((grp) => grp.totalCount > 0);
 
-    const unmapped = categories.filter((c) => !assignedSlugs.has(c.slug));
-    for (const cat of unmapped) {
-      if (cat.items.length === 0) continue;
+    for (const cat of categories) {
+      const slug = cat.slug || cat.id;
+      if (assignedSlugs.has(slug)) continue;
+      const filtered = filterItems(cat.items || []);
+      if (filtered.length === 0) continue;
       groupedAll.push({
-        key: cat.slug || cat.id,
+        key: slug,
         label: cat.name,
         icon: Utensils,
-        allItems: cat.items,
-        items: filterItems(cat.items),
+        isDrink: BAR_CATEGORY_SLUGS.has(slug),
+        subCategories: [{ key: slug, label: cat.name, items: filtered }],
+        totalCount: filtered.length,
       });
     }
 
@@ -502,9 +603,25 @@ export function TableOrderPage({ isPublicBrowse = false }) {
       ...groupedAll.map(({ key, label, icon }) => ({ key, label, icon })),
     ];
 
-    const visible = groupedAll.filter((sec) => sec.items.length > 0);
-    return { dynamicSections: visible, sidebarCategories: navList };
+    return { dynamicSections: groupedAll, sidebarCategories: navList };
   }, [tableData, dietFilter, search]);
+
+  const toggleCategoryAccordion = (key) => {
+    if (hasActiveFilter) {
+      setManualFilterCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+      return;
+    }
+    setOpenCategories((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleSubAccordion = (subKey) => {
+    if (hasActiveFilter) {
+      const filterKey = `sub:${subKey}`;
+      setManualFilterCollapsed((prev) => ({ ...prev, [filterKey]: !prev[filterKey] }));
+      return;
+    }
+    setOpenSubAccordions((prev) => ({ ...prev, [subKey]: !prev[subKey] }));
+  };
 
   const handleSelectCategory = (key) => {
     setActiveCategoryKey(key);
@@ -516,10 +633,18 @@ export function TableOrderPage({ isPublicBrowse = false }) {
       return;
     }
 
-    const target = sectionRefs.current[key];
-    if (target) {
-      target.scrollIntoView({ behavior, block: 'start' });
+    if (hasActiveFilter) {
+      setManualFilterCollapsed((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+    } else {
+      setOpenCategories((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
     }
+
+    window.requestAnimationFrame(() => {
+      const target = sectionRefs.current[key];
+      if (target) {
+        target.scrollIntoView({ behavior, block: 'start' });
+      }
+    });
   };
 
   // Map quick cart quantity per dish ID
@@ -703,11 +828,6 @@ export function TableOrderPage({ isPublicBrowse = false }) {
         <div className="ord-shell">
           <div className="ord-skeleton-banner" />
           <div className="ord-layout">
-            <aside className="ord-sidebar ord-skeleton-col" aria-hidden="true">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="ord-skeleton-pill" />
-              ))}
-            </aside>
             <section className="ord-center">
               <div className="ord-skeleton-search" />
               <div className="ord-grid">
@@ -716,9 +836,6 @@ export function TableOrderPage({ isPublicBrowse = false }) {
                 ))}
               </div>
             </section>
-            <aside className="ord-cart-col">
-              <div className="ord-skeleton-cart" />
-            </aside>
           </div>
         </div>
       </div>
@@ -947,28 +1064,8 @@ export function TableOrderPage({ isPublicBrowse = false }) {
             onOrderMore={() => setActiveView('MENU')}
           />
         ) : (
-          /* THREE-COLUMN ORDERING WORKSPACE */
+          /* MOBILE-FIRST ORDERING WORKSPACE */
           <div className="ord-layout" ref={menuTopRef}>
-            {/* Left Column: Sticky Category Sidebar (Desktop) */}
-            <aside className="ord-sidebar" aria-label="Menu Categories">
-              <nav className="ord-cat-list">
-                {sidebarCategories.map(({ key, label, icon: Icon }) => {
-                  const isActive = activeCategoryKey === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleSelectCategory(key)}
-                      className={`ord-cat-btn ${isActive ? 'is-active' : ''}`}
-                    >
-                      <Icon size={16} strokeWidth={1.65} aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </aside>
-
             {/* Mobile Sticky Horizontal Category Strip */}
             <div className="ord-mobile-cats" role="tablist" aria-label="Menu Categories">
               {sidebarCategories.map(({ key, label, icon: Icon }) => {
@@ -1068,12 +1165,6 @@ export function TableOrderPage({ isPublicBrowse = false }) {
               ) : (
                 <div className="ord-sections">
                   {dynamicSections.map((sec) => {
-                    const photoItems = sec.items.filter((item) =>
-                      Boolean(resolveMenuPhoto(item.imageUrl, item.name))
-                    );
-                    const textOnlyItems = sec.items.filter(
-                      (item) => !resolveMenuPhoto(item.imageUrl, item.name)
-                    );
                     const renderDishCard = (item) => (
                       <MenuDishCard
                         key={item.id}
@@ -1086,6 +1177,47 @@ export function TableOrderPage({ isPublicBrowse = false }) {
                       />
                     );
 
+                    const renderCategoryCards = (items) => {
+                      const photoItems = items.filter((item) =>
+                        Boolean(resolveMenuPhoto(item.imageUrl, item.name))
+                      );
+                      const textOnlyItems = items.filter(
+                        (item) => !resolveMenuPhoto(item.imageUrl, item.name)
+                      );
+
+                      return (
+                        <>
+                          {photoItems.length > 0 && (
+                            <div className="ord-grid">
+                              {photoItems.map(renderDishCard)}
+                            </div>
+                          )}
+
+                          {textOnlyItems.length > 0 && (
+                            <div
+                              className={`ord-grid ord-grid--compact ${
+                                photoItems.length > 0 ? 'has-photo-group-above' : ''
+                              }`}
+                            >
+                              {textOnlyItems.map(renderDishCard)}
+                            </div>
+                          )}
+                        </>
+                      );
+                    };
+
+                    const isOpen = hasActiveFilter
+                      ? !manualFilterCollapsed[sec.key]
+                      : Boolean(openCategories[sec.key]);
+                    const panelId = `ord-panel-${sec.key}`;
+                    const countLabel = sec.isDrink
+                      ? sec.totalCount === 1
+                        ? 'drink'
+                        : 'drinks'
+                      : sec.totalCount === 1
+                        ? 'dish'
+                        : 'dishes';
+
                     return (
                       <section
                         key={sec.key}
@@ -1093,28 +1225,98 @@ export function TableOrderPage({ isPublicBrowse = false }) {
                         ref={(el) => {
                           sectionRefs.current[sec.key] = el;
                         }}
-                        className="ord-section"
+                        className={`ord-section ${sec.isDrink ? 'ord-section--drinks' : ''} ${
+                          isOpen ? 'is-open' : 'is-collapsed'
+                        }`}
                       >
-                        <div className="ord-section__head">
-                          <h2 className="ord-section__title">{sec.label}</h2>
-                          <span className="ord-section__count">
-                            {sec.items.length} {sec.items.length === 1 ? 'dish' : 'dishes'}
-                          </span>
-                        </div>
-
-                        {photoItems.length > 0 && (
-                          <div className="ord-grid">
-                            {photoItems.map(renderDishCard)}
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => toggleCategoryAccordion(sec.key)}
+                          className="ord-section__head"
+                        >
+                          <div className="ord-section__heading-col">
+                            <h2 className="ord-section__title">{sec.label}</h2>
+                            {sec.subCategories.length > 1 && (
+                              <p className="ord-section__sub">
+                                {sec.subCategories.map((sub) => sub.label).join(' · ')}
+                              </p>
+                            )}
                           </div>
-                        )}
+                          <span className="ord-section__meta">
+                            <span className="ord-section__count">
+                              {sec.totalCount} {countLabel}
+                            </span>
+                            <ChevronDown
+                              size={18}
+                              strokeWidth={1.75}
+                              className={`ord-section__chevron ${isOpen ? 'is-open' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </button>
 
-                        {textOnlyItems.length > 0 && (
-                          <div
-                            className={`ord-grid ord-grid--compact ${
-                              photoItems.length > 0 ? 'has-photo-group-above' : ''
-                            }`}
-                          >
-                            {textOnlyItems.map(renderDishCard)}
+                        {isOpen && (
+                          <div id={panelId} className="ord-section__panel">
+                            {sec.isDrink
+                              ? sec.subCategories.map((sub) => {
+                                  const isSubOpen = hasActiveFilter
+                                    ? !manualFilterCollapsed[`sub:${sub.key}`]
+                                    : Boolean(openSubAccordions[sub.key]);
+                                  const subPanelId = `ord-subpanel-${sub.key}`;
+                                  const subUnit = sub.items.length === 1 ? 'drink' : 'drinks';
+
+                                  return (
+                                    <div
+                                      key={sub.key}
+                                      id={`ord-sub-${sub.key}`}
+                                      className={`ord-subacc ${
+                                        isSubOpen ? 'is-open' : 'is-collapsed'
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        aria-expanded={isSubOpen}
+                                        aria-controls={subPanelId}
+                                        onClick={() => toggleSubAccordion(sub.key)}
+                                        className="ord-subacc__head"
+                                      >
+                                        <h3 className="ord-subcat__title">{sub.label}</h3>
+                                        <span className="ord-section__meta">
+                                          <span className="ord-subcat__count">
+                                            {sub.items.length} {subUnit}
+                                          </span>
+                                          <ChevronDown
+                                            size={16}
+                                            strokeWidth={1.75}
+                                            className={`ord-section__chevron ${
+                                              isSubOpen ? 'is-open' : ''
+                                            }`}
+                                            aria-hidden="true"
+                                          />
+                                        </span>
+                                      </button>
+
+                                      {isSubOpen && (
+                                        <div id={subPanelId} className="ord-subacc__panel">
+                                          {renderCategoryCards(sub.items)}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })
+                              : sec.subCategories.map((sub) => (
+                                  <div key={sub.key} className="ord-subcat">
+                                    {sec.subCategories.length > 1 && (
+                                      <div className="ord-subcat__head">
+                                        <h3 className="ord-subcat__title">{sub.label}</h3>
+                                        <span className="ord-subcat__count">{sub.items.length}</span>
+                                      </div>
+                                    )}
+                                    {renderCategoryCards(sub.items)}
+                                  </div>
+                                ))}
                           </div>
                         )}
                       </section>
@@ -1123,50 +1325,51 @@ export function TableOrderPage({ isPublicBrowse = false }) {
                 </div>
               )}
             </main>
-
-            {/* Right Column: Sticky Desktop Shopping Cart */}
-            <aside className="ord-cart-col" aria-label="Shopping Cart">
-              <OrderCartPanel
-                cart={cart}
-                cartSummary={cartSummary}
-                tableData={tableData}
-                effectiveBrowseMode={effectiveBrowseMode}
-                verifiedContact={verifiedContact}
-                onClearCart={() => setCart([])}
-                onUpdateCartItemQty={handleUpdateCartItemQty}
-                onRemoveCartItem={handleRemoveCartItem}
-                onProceedToCheckout={() => setCheckoutOpen(true)}
-              />
-            </aside>
           </div>
         )}
       </div>
 
-      {/* Mobile Sticky Bottom Cart Bar */}
+      {/* Floating Cart Button */}
       {tableData.canOrder &&
         !requiresContact &&
-        (effectiveBrowseMode || activeView === 'MENU') &&
-        cartSummary.totalCount > 0 && (
-          <div className="ord-mobile-bar">
-            <button
-              type="button"
-              onClick={() => setMobileCartOpen(true)}
-              className="ord-mobile-bar__btn"
-            >
-              <span className="ord-mobile-bar__left">
-                <ShoppingBag size={17} strokeWidth={1.8} aria-hidden="true" />
-                <span>
-                  {cartSummary.totalCount}{' '}
-                  {cartSummary.totalCount === 1 ? 'item' : 'items'} ·{' '}
-                  {formatInr(cartSummary.total)}
+        (effectiveBrowseMode || activeView === 'MENU') && (
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            aria-label={
+              cartSummary.totalCount > 0
+                ? `Open cart with ${cartSummary.totalCount} items totaling ${formatInr(cartSummary.total)}`
+                : 'Open cart'
+            }
+            className={`ord-cart-fab ${cartSummary.totalCount > 0 ? 'has-items' : 'is-empty'}`}
+          >
+            <span className="ord-cart-fab__icon">
+              <ShoppingBag size={18} strokeWidth={1.85} aria-hidden="true" />
+            </span>
+            {cartSummary.totalCount > 0 ? (
+              <>
+                <span className="ord-cart-fab__summary">
+                  <strong>
+                    {cartSummary.totalCount}{' '}
+                    {cartSummary.totalCount === 1 ? 'item' : 'items'}
+                  </strong>{' '}
+                  · {formatInr(cartSummary.total)}
                 </span>
-              </span>
-              <span className="ord-mobile-bar__cta">View Cart →</span>
-            </button>
-          </div>
+                <span className="ord-cart-fab__cta">
+                  <span>View Cart</span>
+                  <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="ord-cart-fab__label">Cart</span>
+                <span className="ord-cart-fab__badge">0</span>
+              </>
+            )}
+          </button>
         )}
 
-      {/* Mobile Bottom Sheet Cart Drawer */}
+      {/* Cart Drawer */}
       {mobileCartOpen && (
         <div
           className="ord-sheet-backdrop"
