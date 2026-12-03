@@ -1,0 +1,127 @@
+@property --lmb-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.lmb-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5px;
+  border-radius: 999px;
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 16px 34px -14px rgba(15, 16, 18, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.16);
+  transition:
+    transform 320ms var(--ease-editorial),
+    box-shadow 320ms var(--ease-editorial);
+}
+
+.lmb-root:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 22px 42px -12px rgba(15, 16, 18, 0.68),
+    0 0 24px -4px rgba(255, 183, 107, 0.25);
+}
+
+.lmb-root:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.lmb-root:focus-visible {
+  outline: 2px solid #501744;
+  outline-offset: 4px;
+}
+
+/* Flowing Liquid Metal Chrome Bezel */
+.lmb-metal {
+  position: absolute;
+  inset: -40%;
+  z-index: 0;
+  background: conic-gradient(
+    from var(--lmb-angle),
+    #1a1b1e 0deg,
+    #f7f6f2 32deg,
+    #787a82 68deg,
+    #141518 112deg,
+    #ffd7a8 148deg,
+    #ffffff 176deg,
+    #52545c 215deg,
+    #151619 262deg,
+    #e9e7e2 308deg,
+    #8c8e96 336deg,
+    #1a1b1e 360deg
+  );
+  animation: lmbRotate 4.8s linear infinite;
+  will-change: --lmb-angle;
+}
+
+.lmb-root:hover .lmb-metal {
+  animation-duration: 2.2s;
+}
+
+@keyframes lmbRotate {
+  to {
+    --lmb-angle: 360deg;
+  }
+}
+
+/* Brushed Inner Obsidian Core */
+.lmb-surface {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  height: 48px;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0) 45%
+    ),
+    radial-gradient(120% 140% at 30% 15%, #28292e 0%, #121316 62%, #0b0c0e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  color: #F6F4EF;
+  font-family: var(--font-manrope);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 260ms ease;
+}
+
+.lmb-root:hover .lmb-surface {
+  color: #FFFFFF;
+}
+
+.lmb-arrow {
+  transition: transform 300ms var(--ease-editorial);
+}
+
+.lmb-root:hover .lmb-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmb-metal {
+    animation: none;
+  }
+
+  .lmb-root,
+  .lmb-arrow,
+  .lmb-surface {
+    transition: none;
+  }
+}

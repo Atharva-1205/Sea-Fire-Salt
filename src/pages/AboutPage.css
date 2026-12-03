@@ -54,7 +54,7 @@
   position: relative;
   overflow: hidden;
   padding-block: var(--section-py);
-  background-color: var(--ivory);
+  background-color: transparent;
 }
 
 .story-section__botanical {
@@ -145,7 +145,7 @@
 }
 
 .pillar-card {
-  background-color: var(--ivory);
+  background-color: transparent;
   border: 1px solid var(--border-forest);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -192,7 +192,7 @@
 /* 4. Editorial Image Gallery */
 .gallery-section {
   padding-block: var(--section-py);
-  background-color: var(--ivory);
+  background-color: transparent;
 }
 
 .gallery-section__header {

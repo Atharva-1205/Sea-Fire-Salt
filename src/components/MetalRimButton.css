@@ -1,0 +1,155 @@
+@property --mrb-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.mrb-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5px;
+  border-radius: 999px;
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+  flex-shrink: 0;
+  box-shadow:
+    0 1px 2px 0 rgba(0, 0, 0, 0.18),
+    0 6px 14px -4px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 260ms var(--ease-editorial),
+    box-shadow 260ms var(--ease-editorial);
+}
+
+.mrb-root:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 2px 5px 0 rgba(0, 0, 0, 0.22),
+    0 12px 24px -6px rgba(0, 0, 0, 0.3);
+}
+
+.mrb-root:active {
+  transform: scale(0.97);
+  box-shadow:
+    0 1px 1px 0 rgba(0, 0, 0, 0.2),
+    0 2px 6px -2px rgba(0, 0, 0, 0.18);
+}
+
+.mrb-root:focus-visible {
+  outline: 2px solid #FFB76B;
+  outline-offset: 3px;
+}
+
+/* Flowing Liquid Chrome Rim */
+.mrb-rim {
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  background: conic-gradient(
+    from var(--mrb-angle),
+    #5f6168 0deg,
+    #ffffff 36deg,
+    #9a9ca3 74deg,
+    #2d2e33 118deg,
+    #e5e4e0 164deg,
+    #ffffff 192deg,
+    #686a72 238deg,
+    #2a2b30 282deg,
+    #f2f1ed 326deg,
+    #5f6168 360deg
+  );
+  animation: mrbRimSpin 5.2s linear infinite;
+  will-change: --mrb-angle;
+}
+
+.mrb-root:hover .mrb-rim {
+  animation-duration: 2.4s;
+}
+
+@keyframes mrbRimSpin {
+  to {
+    --mrb-angle: 360deg;
+  }
+}
+
+/* Inner Button Surface */
+.mrb-surface {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1.25rem;
+  border-radius: 999px;
+  font-family: var(--font-manrope);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 240ms ease, color 240ms ease;
+}
+
+/* Light Platinum Surface (over dark right-side photo) */
+.mrb-root--light .mrb-surface {
+  background: linear-gradient(180deg, #FBFBFB 0%, #F1F1F1 55%, #E8E8E8 100%);
+  color: #181818;
+  box-shadow:
+    inset 0 1px 1px 0 #FFFFFF,
+    inset 0 -2px 5px 0 rgba(0, 0, 0, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.mrb-root--light:hover .mrb-surface {
+  background: linear-gradient(180deg, #F2F2F2 0%, #E6E6E6 55%, #DCDCDC 100%);
+}
+
+/* Dark Obsidian Surface (when navbar is solid/scrolled) */
+.mrb-root--dark .mrb-surface {
+  background: linear-gradient(180deg, #2B2B2E 0%, #1B1B1D 55%, #121214 100%);
+  color: #F6F4EF;
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 5px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.mrb-root--dark:hover .mrb-surface {
+  background: linear-gradient(180deg, #353538 0%, #242426 55%, #18181A 100%);
+}
+
+.mrb-icon {
+  transition: transform 240ms var(--ease-editorial);
+}
+
+.mrb-root:hover .mrb-icon {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 860px) {
+  .mrb-surface {
+    padding: 0.52rem 0.95rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .mrb-nav-cta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mrb-rim {
+    animation: none;
+  }
+
+  .mrb-root,
+  .mrb-surface,
+  .mrb-icon {
+    transition: none;
+  }
+}

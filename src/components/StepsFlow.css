@@ -1,0 +1,491 @@
+.steps-flow {
+  --sf-track: rgba(24, 24, 24, 0.14);
+  --sf-accent: #501744;
+  --sf-line-w: 2px;
+  --sf-dot: 12px;
+  --sf-curve: 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(3rem, 6vw, 4.75rem);
+}
+
+.sf-step.is-first {
+  padding-top: 1.5rem;
+}
+
+.sf-step.is-last {
+  padding-bottom: 1.5rem;
+}
+
+/* Text & Media Placement (Zig-Zag) */
+.sf-copy {
+  position: relative;
+  z-index: 3;
+  padding-left: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sf-media {
+  position: relative;
+  z-index: 3;
+}
+
+.sf-step.is-reversed .sf-copy {
+  grid-column: 2;
+  grid-row: 1;
+  padding-left: 52px;
+  padding-right: 0;
+}
+
+.sf-step.is-reversed .sf-media {
+  grid-column: 1;
+  grid-row: 1;
+  padding-right: 16px;
+}
+
+.sf-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 3.8vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--sf-accent);
+}
+
+.sf-tag {
+  font-family: var(--font-manrope);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #6B6760;
+}
+
+.sf-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
+  font-weight: 500;
+  line-height: 1.06;
+  color: #181818;
+  margin: 0;
+}
+
+.sf-text {
+  font-family: var(--font-manrope);
+  font-size: 0.97rem;
+  line-height: 1.72;
+  color: #4A4843;
+  max-width: 46ch;
+}
+
+.sf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  margin-top: 0.35rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(24, 24, 24, 0.35);
+  font-family: var(--font-manrope);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #181818;
+  transition:
+    gap 280ms var(--ease-editorial),
+    color 280ms ease,
+    border-color 280ms ease;
+}
+
+.sf-link:hover {
+  gap: 0.9rem;
+  color: var(--sf-accent);
+  border-color: var(--sf-accent);
+}
+
+.sf-figure {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(24, 24, 24, 0.09);
+  box-shadow: 0 24px 52px -22px rgba(18, 17, 15, 0.24);
+  background-color: #EAE8E2;
+}
+
+.sf-figure img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  transition: transform 650ms var(--ease-editorial);
+}
+
+.sf-figure:hover img {
+  transform: scale(1.03);
+}
+
+/* Rail System */
+.sf-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sf-wave-vert {
+  position: absolute;
+  left: -21px;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  height: 100%;
+  overflow: visible;
+}
+
+.sf-step.is-reversed .sf-wave-vert {
+  left: calc(50% - 21px);
+}
+
+.sf-wave-horiz {
+  position: absolute;
+  bottom: -17px;
+  left: 0;
+  width: 50%;
+  height: 36px;
+  overflow: visible;
+}
+
+.sf-wave-track {
+  fill: none;
+  stroke: rgba(74, 142, 155, 0.28);
+  stroke-width: 2.25px;
+  stroke-linecap: round;
+}
+
+.sf-wave-accent {
+  fill: none;
+  stroke: #347785;
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+
+/* Step Dot */
+.sf-dot {
+  position: absolute;
+  left: calc(var(--sf-line-w) / 2);
+  top: 50%;
+  width: var(--sf-dot);
+  height: var(--sf-dot);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  background-color: #F5F4F0;
+  border: 2px solid var(--sf-track);
+  z-index: 4;
+  transition:
+    border-color 320ms ease,
+    background-color 320ms ease,
+    transform 320ms var(--ease-editorial),
+    box-shadow 320ms ease;
+}
+
+.sf-step.is-reversed .sf-dot {
+  left: calc(50% + var(--sf-line-w) / 2);
+}
+
+.sf-dot.is-lit {
+  background-color: var(--sf-accent);
+  border-color: var(--sf-accent);
+  transform: translate(-50%, -50%) scale(1.05);
+  box-shadow: 0 0 0 5px rgba(80, 23, 68, 0.14);
+}
+
+/* Small Pond Start & Serving Plate End Endpoints */
+.sf-endpoint {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sf-endpoint--pond {
+  filter: drop-shadow(0 6px 14px rgba(35, 84, 97, 0.24));
+}
+
+.sf-endpoint--pond-front {
+  z-index: 7;
+}
+
+.sf-pond-svg,
+.sf-pond-front-svg {
+  display: block;
+}
+
+.sf-pond-ripple {
+  transform-origin: 33px 24px;
+  animation: pondRipple 3.2s ease-in-out infinite;
+}
+
+.sf-pond-ripple--2 {
+  animation-delay: -1.6s;
+}
+
+@keyframes pondRipple {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.32;
+  }
+}
+
+.sf-endpoint--end {
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 6px 14px rgba(24, 18, 19, 0.2));
+  transition: transform 360ms var(--ease-editorial);
+}
+
+.sf-endpoint--end.is-lit {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+/* Water Puddles along the Path */
+.sf-puddle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sf-puddle--front {
+  z-index: 7;
+}
+
+.sf-puddle-svg,
+.sf-puddle-front-svg {
+  display: block;
+  transition: transform 300ms var(--ease-editorial);
+}
+
+.sf-puddle-svg.is-lit,
+.sf-puddle-front-svg.is-lit {
+  transform: scale(1.06);
+}
+
+.sf-puddle-svg.is-lit {
+  filter: drop-shadow(0 4px 10px rgba(42, 94, 106, 0.25));
+}
+
+.sf-puddle-ripple {
+  transform-origin: 20px 12px;
+  opacity: 0;
+}
+
+.sf-puddle-svg.is-splashing .sf-puddle-ripple {
+  animation: puddleSplash 760ms ease-out forwards;
+}
+
+.sf-splash-drops {
+  opacity: 0;
+  transform-origin: 20px 10px;
+}
+
+.sf-puddle-front-svg.is-splashing .sf-splash-drops {
+  animation: puddleDropsBurst 650ms ease-out forwards;
+}
+
+@keyframes puddleSplash {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes puddleDropsBurst {
+  0% {
+    opacity: 0.95;
+    transform: translateY(4px) scale(0.75);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(1px) scale(0.85);
+  }
+}
+
+/* Horizontal wavy bridge handled by .sf-wave-horiz */
+
+/* Subtle Corner Indicators */
+.sf-curve {
+  display: none;
+}
+
+/* 3D Swimming Fish Progress Marker */
+.sf-fish-marker {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  perspective: 420px;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 12px 16px rgba(24, 12, 20, 0.42));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease;
+  will-change: left, top, transform;
+}
+
+.sf-fish-marker.is-airborne {
+  z-index: 8;
+  filter: drop-shadow(0 20px 22px rgba(24, 12, 20, 0.48));
+}
+
+.sf-fish-marker.is-in-water {
+  z-index: 6;
+  filter: drop-shadow(0 4px 6px rgba(35, 84, 97, 0.3));
+}
+
+.sf-fish-svg {
+  display: block;
+  transform-style: preserve-3d;
+  animation: fishSwim3D 2.2s ease-in-out infinite;
+}
+
+.sf-fish-tail {
+  transform-origin: 15px 20px;
+  animation: fishTailSwim 0.9s ease-in-out infinite;
+}
+
+@keyframes fishSwim3D {
+
+  0%,
+  100% {
+    transform: rotateY(-16deg) rotateX(8deg) translateZ(6px);
+  }
+
+  50% {
+    transform: rotateY(16deg) rotateX(-8deg) translateZ(10px);
+  }
+}
+
+@keyframes fishTailSwim {
+
+  0%,
+  100% {
+    transform: rotate(-10deg) rotateY(-24deg);
+  }
+
+  50% {
+    transform: rotate(10deg) rotateY(24deg);
+  }
+}
+
+/* Mobile Layout (Single Column Left Rail) */
+@media (max-width: 860px) {
+  .sf-step {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-block: 2.25rem;
+  }
+
+  .sf-step.is-reversed .sf-copy,
+  .sf-step.is-reversed .sf-media {
+    grid-column: 1;
+    grid-row: auto;
+    padding-right: 0;
+  }
+
+  .sf-copy,
+  .sf-step.is-reversed .sf-copy {
+    padding-left: 38px;
+  }
+
+  .sf-media {
+    padding-left: 38px;
+  }
+
+  .sf-step.is-reversed .sf-wave-vert,
+  .sf-step.is-reversed .sf-dot {
+    left: 12px;
+  }
+
+  .sf-wave-vert,
+  .sf-step.is-reversed .sf-wave-vert {
+    left: -9px;
+  }
+
+  .sf-dot {
+    left: 12px;
+  }
+
+  .sf-dot,
+  .sf-step.is-reversed .sf-dot {
+    top: 2.85rem;
+  }
+
+  .sf-wave-horiz,
+  .sf-puddle--horiz,
+  .sf-fish-marker {
+    display: none;
+  }
+
+  .sf-endpoint,
+  .sf-puddle--vert {
+    left: 12px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-wave-accent {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .sf-fish-tail,
+  .sf-fish-svg,
+  .sf-pond-ripple,
+  .sf-puddle-ripple,
+  .sf-puddle-front-svg.is-splashing .sf-splash-drops {
+    animation: none;
+  }
+
+  .sf-dot,
+  .sf-link,
+  .sf-figure img,
+  .sf-fish-marker {
+    transition: none;
+  }
+}

@@ -43,10 +43,18 @@ export async function qrApiRequest(path, options = {}) {
   }
 
   const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json') && !configured) {
+  if (response.ok && !contentType.includes('application/json') && !configured) {
     const fallbackUrl = `${getDirectFallbackBase()}${normalizedPath}`;
     if (fallbackUrl !== primaryUrl) {
-      response = await fetch(fallbackUrl, { ...options, headers });
+      try {
+        response = await fetch(fallbackUrl, { ...options, headers });
+      } catch {
+        throw new QrApiError(
+          'Unable to reach the restaurant ordering server. Please check Wi-Fi connection.',
+          0,
+          'NETWORK_UNREACHABLE'
+        );
+      }
     }
   }
 

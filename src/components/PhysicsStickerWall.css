@@ -1,0 +1,75 @@
+.psw-stage {
+  position: absolute;
+  left: clamp(1.25rem, 8vw, 150px);
+  top: 0;
+  bottom: 0.75rem;
+  z-index: 5;
+  width: 220px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (min-width: 1200px) {
+  .psw-stage {
+    left: 150px;
+  }
+}
+
+.psw-sticker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  pointer-events: auto;
+  filter: drop-shadow(0 8px 14px rgba(18, 17, 15, 0.22));
+  will-change: transform;
+}
+
+.psw-sticker:active {
+  cursor: grabbing;
+}
+
+.psw-sticker:focus-visible {
+  outline: 2px solid #501744;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Reduced motion / mobile clean resting layout */
+.psw-stage.is-static {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  height: auto;
+}
+
+.psw-stage.is-static .psw-sticker {
+  position: static;
+  cursor: default;
+}
+
+@media (max-width: 960px) {
+  .psw-stage {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    padding-inline: clamp(1.25rem, 8vw, 150px);
+    padding-bottom: 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .psw-sticker {
+    position: static;
+    transform: none !important;
+  }
+}

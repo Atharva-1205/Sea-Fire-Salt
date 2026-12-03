@@ -1,0 +1,376 @@
+.hero-aveline {
+  position: relative;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  background-color: #161814;
+  font-family: var(--font-manrope);
+  overflow: hidden;
+}
+
+.hero-aveline__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Right Half: Full-Clarity Restaurant Name Photo (No Mask / Scrim) */
+.hero-aveline__photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 36%;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-aveline__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 45% 50%;
+  filter: contrast(1.04) saturate(1.04);
+}
+
+/* Left Half: Crisp White Textured Paper Panel with Curved Seam */
+.hero-aveline__paper {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: #EFEFED;
+  background-image: url('../assets/textures/paper-texture.jpg');
+  background-size: 560px auto;
+  background-repeat: repeat;
+  clip-path: url(#heroPaperCurve);
+  -webkit-clip-path: url(#heroPaperCurve);
+  pointer-events: none;
+}
+
+.hero-aveline__grain {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 24% 30%,
+      rgba(255, 255, 255, 0.25) 0%,
+      rgba(255, 255, 255, 0) 65%);
+}
+
+/* Foreground Content Container */
+.hero-aveline__container {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: none;
+  padding-inline: clamp(1.25rem, 8vw, 150px);
+  padding-top: clamp(7.25rem, 15vh, 10.5rem);
+  padding-bottom: clamp(5.75rem, 11vh, 7.25rem);
+  width: 100%;
+}
+
+@media (min-width: 1200px) {
+  .hero-aveline__container {
+    padding-inline: 150px;
+  }
+}
+
+.hero-aveline__left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  max-width: min(380px, 30vw);
+  gap: clamp(3.5rem, 11vh, 7.5rem);
+}
+
+.hero-aveline__lead {
+  max-width: 34ch;
+  font-family: var(--font-manrope);
+  font-size: clamp(0.86rem, 1.05vw, 0.96rem);
+  font-weight: 400;
+  line-height: 1.62;
+  color: #3A3936;
+}
+
+.hero-aveline__headline-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.35rem;
+}
+
+.hero-aveline__title {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.35vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: #181818;
+  margin: 0;
+}
+
+.hero-aveline__title span {
+  white-space: nowrap;
+}
+
+.hero-aveline__fire {
+  font-style: italic;
+  font-weight: 700;
+  color: #501744;
+}
+
+.hero-aveline__menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-manrope);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #181818;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(24, 24, 24, 0.38);
+  transition:
+    gap 280ms var(--ease-editorial),
+    border-color 280ms ease,
+    color 280ms ease;
+}
+
+.hero-aveline__menu-link:hover {
+  gap: 0.95rem;
+  border-color: #181818;
+}
+
+.hero-aveline__menu-link:focus-visible {
+  outline: 2px solid #181818;
+  outline-offset: 4px;
+}
+
+/* Centerpiece Floating Porcelain Plate Straddling the Curved Seam */
+.hero-aveline__plate-wrap {
+  position: absolute;
+  left: 47%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: clamp(280px, 31vw, 460px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.hero-aveline__plate-rim {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: clamp(10px, 1.2vw, 16px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%,
+      #FFFFFF 0%,
+      #F6F4EF 58%,
+      #E7E2D8 100%);
+  border: 2px solid #D4C8B8;
+  box-shadow:
+    -18px 28px 54px -14px rgba(18, 17, 15, 0.42),
+    12px 18px 40px -12px rgba(0, 0, 0, 0.55),
+    inset 0 2px 6px rgba(255, 255, 255, 0.9),
+    inset 0 -6px 14px rgba(180, 168, 152, 0.35);
+}
+
+.hero-aveline__plate-well {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #EFECE5;
+  box-shadow:
+    inset 0 6px 18px rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.hero-aveline__plate-spinner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: avelinePlateSpin 40s linear infinite;
+  will-change: transform;
+}
+
+.hero-aveline__plate-spinner.is-paused {
+  animation-play-state: paused;
+}
+
+.hero-aveline__dish {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 900ms var(--ease-editorial),
+    transform 900ms var(--ease-editorial);
+}
+
+.hero-aveline__dish.is-active {
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+@keyframes avelinePlateSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hero-aveline__plate-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: rgba(24, 24, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.hero-aveline__dot {
+  width: 4px;
+  height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(248, 243, 231, 0.36);
+  transition:
+    width 280ms var(--ease-editorial),
+    background-color 280ms ease;
+}
+
+.hero-aveline__dot.is-active {
+  width: 11px;
+  border-radius: var(--radius-pill);
+  background-color: #F4F2ED;
+}
+
+.hero-aveline__dot:focus-visible {
+  outline: 2px solid #FFB76B;
+  outline-offset: 2px;
+}
+
+/* Staggered Entrance */
+.hero-stagger {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: avelineFadeUp 820ms var(--ease-editorial) forwards;
+}
+
+.hero-aveline__plate-wrap.hero-stagger {
+  transform: translate(-50%, calc(-50% + 18px));
+  animation: avelinePlateFadeUp 880ms var(--ease-editorial) 240ms forwards;
+}
+
+.hero-stagger--1 {
+  animation-delay: 80ms;
+}
+
+.hero-stagger--2 {
+  animation-delay: 180ms;
+}
+
+@keyframes avelineFadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes avelinePlateFadeUp {
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 960px) {
+  .hero-aveline {
+    flex-direction: column;
+    min-height: auto;
+    background-color: #F3F2EE;
+  }
+
+  .hero-aveline__paper {
+    clip-path: none;
+    height: 68%;
+  }
+
+  .hero-aveline__photo {
+    top: 64%;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+
+  .hero-aveline__container {
+    padding-top: 6.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .hero-aveline__left {
+    max-width: 100%;
+    gap: 2.25rem;
+  }
+
+  .hero-aveline__plate-wrap,
+  .hero-aveline__plate-wrap.hero-stagger {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    margin: 0 auto 2.5rem;
+    width: clamp(280px, 72vw, 400px);
+    animation: avelineFadeUp 820ms var(--ease-editorial) 240ms forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hero-stagger,
+  .hero-aveline__plate-wrap.hero-stagger {
+    opacity: 1;
+    animation: none;
+  }
+
+  .hero-aveline__plate-wrap.hero-stagger {
+    transform: translate(-50%, -50%);
+  }
+
+  .hero-aveline__plate-spinner {
+    animation: none;
+  }
+
+  .hero-aveline__dish,
+  .hero-aveline__menu-link {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .hero-aveline__plate-wrap.hero-stagger {
+    transform: none;
+  }
+}

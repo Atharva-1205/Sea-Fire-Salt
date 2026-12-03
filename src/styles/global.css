@@ -9,7 +9,7 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
-  background-color: var(--ivory);
+  background-color: #EFEFED;
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -20,7 +20,10 @@ body {
   font-family: var(--font-sans);
   font-weight: 400;
   line-height: 1.68;
-  background-color: var(--ivory);
+  background-color: #EFEFED;
+  background-image: url('../assets/textures/paper-texture.jpg');
+  background-size: 560px auto;
+  background-repeat: repeat;
   color: var(--charcoal);
   overflow-x: clip;
 }
