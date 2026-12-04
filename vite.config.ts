@@ -1,9 +1,24 @@
 import net from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { defineConfig } from 'vite';
+import type { ProxyOptions } from 'vite';
+import { createLogger, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const apiTarget = process.env.VITE_HMS_API_URL || 'http://127.0.0.1:4000';
+
+const viteLogger = createLogger();
+const originalLoggerError = viteLogger.error.bind(viteLogger);
+viteLogger.error = (msg, options) => {
+  const errCode = (options?.error as NodeJS.ErrnoException | undefined)?.code;
+  if (
+    typeof msg === 'string' &&
+    msg.includes('ws proxy socket error') &&
+    (errCode === 'ECONNABORTED' || errCode === 'ECONNRESET' || errCode === 'EPIPE')
+  ) {
+    return;
+  }
+  originalLoggerError(msg, options);
+};
 
 function checkLocalBackendReachable(targetUrl: string): Promise<boolean> {
   let parsed;
@@ -68,11 +83,26 @@ function createApiProxy() {
       target: apiTarget,
       ws: true,
       changeOrigin: true,
+      configure: ((proxy) => {
+        proxy.on('error', (err: NodeJS.ErrnoException, _req, res) => {
+          if (
+            err.code === 'ECONNABORTED' ||
+            err.code === 'ECONNRESET' ||
+            err.code === 'EPIPE' ||
+            err.code === 'ECONNREFUSED'
+          ) {
+            if (res && 'destroy' in res && typeof res.destroy === 'function') {
+              res.destroy();
+            }
+          }
+        });
+      }) as ProxyOptions['configure'],
     },
   };
 }
 
 export default defineConfig({
+  customLogger: viteLogger,
   plugins: [react()],
   server: {
     port: 5174,

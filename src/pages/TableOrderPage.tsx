@@ -415,27 +415,37 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
 
     let active = true;
     let publicWs: WebSocket | null = null;
-    try {
-      publicWs = new WebSocket(getPublicWsUrl());
-      publicWs.onmessage = (ev) => {
-        if (!active) return;
-        try {
-          const msg = JSON.parse(String(ev.data)) as { event?: string };
-          if (msg.event === 'menu:updated') {
-            void fetchTableState();
+    const publicConnectTimer = window.setTimeout(() => {
+      if (!active) return;
+      try {
+        const sock = new WebSocket(getPublicWsUrl());
+        publicWs = sock;
+        sock.onopen = () => {
+          if (!active && sock.readyState === WebSocket.OPEN) {
+            sock.close(1000, 'Cleanup');
           }
-        } catch {
-          // ignore
-        }
-      };
-    } catch {
-      // ignore WS failure; polling remains active
-    }
+        };
+        sock.onmessage = (ev) => {
+          if (!active) return;
+          try {
+            const msg = JSON.parse(String(ev.data)) as { event?: string };
+            if (msg.event === 'menu:updated') {
+              void fetchTableState();
+            }
+          } catch {
+            // ignore
+          }
+        };
+      } catch {
+        // ignore WS failure; polling remains active
+      }
+    }, 35);
 
     return () => {
       active = false;
+      window.clearTimeout(publicConnectTimer);
       window.clearInterval(timer);
-      if (publicWs) {
+      if (publicWs && publicWs.readyState === WebSocket.OPEN) {
         try {
           publicWs.close(1000, 'Cleanup');
         } catch {
@@ -475,7 +485,12 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
       lobbyWsRef.current = ws;
 
       ws.onopen = () => {
-        if (!active) return;
+        if (!active) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.close(1000, 'Effect cleanup');
+          }
+          return;
+        }
         wsRetryCountRef.current = 0;
         setWsConnected(true);
         wsPingRef.current = window.setInterval(() => {
@@ -565,7 +580,7 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
       };
     };
 
-    connectWs();
+    const lobbyConnectTimer = window.setTimeout(connectWs, 35);
 
     const handleReconnectSignal = () => {
       if (!active || document.visibilityState === 'hidden') return;
@@ -583,14 +598,17 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
 
     return () => {
       active = false;
+      window.clearTimeout(lobbyConnectTimer);
       window.removeEventListener('online', handleReconnectSignal);
       document.removeEventListener('visibilitychange', handleReconnectSignal);
       cleanupSocketTimers();
       if (lobbyWsRef.current) {
-        try {
-          lobbyWsRef.current.close(1000, 'Effect cleanup');
-        } catch {
-          // ignore
+        if (lobbyWsRef.current.readyState === WebSocket.OPEN) {
+          try {
+            lobbyWsRef.current.close(1000, 'Effect cleanup');
+          } catch {
+            // ignore
+          }
         }
         lobbyWsRef.current = null;
       }

@@ -106,6 +106,7 @@ export function useSyncedPublicMenu(
 
     let active = true;
     let ws: WebSocket | null = null;
+    let connectTimer: number | null = null;
     let reconnectTimer: number | null = null;
     let pingTimer: number | null = null;
     let retryCount = 0;
@@ -114,25 +115,32 @@ export function useSyncedPublicMenu(
 
     const connectWs = () => {
       if (!active) return;
+      let sock: WebSocket;
       try {
-        ws = new WebSocket(getPublicWsUrl());
+        sock = new WebSocket(getPublicWsUrl());
       } catch {
         setWsConnected(false);
         return;
       }
+      ws = sock;
 
-      ws.onopen = () => {
-        if (!active) return;
+      sock.onopen = () => {
+        if (!active) {
+          if (sock.readyState === WebSocket.OPEN) {
+            sock.close(1000, 'Cleanup');
+          }
+          return;
+        }
         retryCount = 0;
         setWsConnected(true);
         pingTimer = window.setInterval(() => {
-          if (ws?.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'ping' }));
+          if (sock.readyState === WebSocket.OPEN) {
+            sock.send(JSON.stringify({ type: 'ping' }));
           }
         }, 20000);
       };
 
-      ws.onmessage = (ev) => {
+      sock.onmessage = (ev) => {
         if (!active) return;
         try {
           const msg = JSON.parse(String(ev.data)) as { event?: string };
@@ -144,20 +152,21 @@ export function useSyncedPublicMenu(
         }
       };
 
-      ws.onclose = () => {
-        if (!active) return;
-        setWsConnected(false);
+      sock.onclose = () => {
         if (pingTimer) {
           window.clearInterval(pingTimer);
           pingTimer = null;
         }
+        if (!active) return;
+        setWsConnected(false);
         const delay = Math.min(15000, 1500 * Math.pow(2, Math.min(retryCount, 3)));
         retryCount += 1;
         reconnectTimer = window.setTimeout(connectWs, delay);
       };
     };
 
-    connectWs();
+    // Slight defer avoids aborting mid-handshake under React StrictMode double-mount
+    connectTimer = window.setTimeout(connectWs, 35);
 
     const handleVisibilityOrFocus = () => {
       if (!active || document.visibilityState === 'hidden') return;
@@ -178,9 +187,10 @@ export function useSyncedPublicMenu(
       window.removeEventListener('online', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.clearInterval(pollTimer);
+      if (connectTimer) window.clearTimeout(connectTimer);
       if (pingTimer) window.clearInterval(pingTimer);
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
-      if (ws) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
         try {
           ws.close(1000, 'Cleanup');
         } catch {
