@@ -44,28 +44,30 @@ function createApiProxy() {
         const reachable = await checkLocalBackendReachable(apiTarget);
         if (reachable) return undefined;
 
-        const isPublicMenuRead =
-          req.method === 'GET' && req.url?.startsWith('/api/v1/qr/menu');
-
-        // Return clean JSON instead of spamming ECONNREFUSED proxy stack traces when backend is off
-        res.statusCode = isPublicMenuRead ? 200 : 503;
+        // Return clean 503 JSON so UI renders explicit API error & Retry instead of proxy noise
+        res.statusCode = 503;
         res.setHeader('Content-Type', 'application/json');
         res.end(
-          JSON.stringify(
-            isPublicMenuRead
-              ? { ok: false, offline: true, menu: null }
-              : {
-                  ok: false,
-                  error: {
-                    code: 'HMS_OFFLINE',
-                    message:
-                      'Unable to reach the restaurant ordering server. Please check Wi-Fi connection.',
-                  },
-                }
-          )
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: 'HMS_OFFLINE',
+              message:
+                'Unable to reach the restaurant menu server. Please check your connection and retry.',
+            },
+          })
         );
         return req.url;
       },
+    },
+    '/uploads': {
+      target: apiTarget,
+      changeOrigin: true,
+    },
+    '/ws': {
+      target: apiTarget,
+      ws: true,
+      changeOrigin: true,
     },
   };
 }

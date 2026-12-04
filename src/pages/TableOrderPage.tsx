@@ -1,38 +1,43 @@
-import { type ComponentType, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
-  CakeSlice,
   CheckCircle2,
   ChefHat,
   ChevronDown,
   Clock,
-  Fish,
-  LayoutGrid,
-  Martini,
+  LogOut,
   RefreshCw,
   Search,
   ShoppingBag,
-  Soup,
   UserCheck,
-  Utensils,
-  Wheat,
+  Wifi,
+  WifiOff,
   X,
 } from 'lucide-react';
-import { formatInr, QrApiError, qrApiRequest } from '../lib/orderApi';
-import { MENU_CATEGORIES } from '../data/menuData';
-import { DRINKS_CATEGORIES } from '../data/drinksCatalog';
-import { DISH_PHOTO_BY_NAME } from '../data/dishPhotoMap';
-import type { KitchenMenuItem } from '../types/menu';
+import {
+  addSharedCartItemRequest,
+  clearSharedCartRequest,
+  fetchQrSessionStateRequest,
+  formatInr,
+  getPublicWsUrl,
+  getQrWsUrl,
+  QrApiError,
+  qrApiRequest,
+  submitSharedCartOrderRequest,
+  updateSharedCartItemRequest,
+} from '../lib/orderApi';
+import { buildMenuSections, resolveMenuPhoto } from '../lib/menuCatalogUtils';
+import { useSyncedPublicMenu } from '../lib/useSyncedPublicMenu';
 import type {
   CartEntry,
   CartSummary,
   CustomerContact,
-  DietType,
   MenuCatalogCategory,
   MenuCatalogItem,
   OrderTrackingRef,
-  RawDrinkItem,
+  QrSessionEntryResponse,
+  QrSessionSnapshot,
   TableMenuPayload,
   TrackedOrder,
 } from '../types/order';
@@ -40,185 +45,13 @@ import { DietIndicator, MenuDishCard } from '../components/order/MenuDishCard';
 import { OrderCartPanel } from '../components/order/OrderCartPanel';
 import { DishDetailModal } from '../components/order/DishDetailModal';
 import { CheckoutModal } from '../components/order/CheckoutModal';
+import { SessionLobbyScreen } from '../components/order/SessionLobbyScreen';
 import headerFoodImg from '../assets/photos/paneer-tikka.jpg';
 import './TableOrderPage.css';
-
-interface SubCategorySection {
-  key: string;
-  label: string;
-  items: MenuCatalogItem[];
-}
-
-interface MainMenuSectionGroup {
-  key: string;
-  label: string;
-  icon: ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-  slugs: string[];
-  isDrink: boolean;
-}
-
-interface RenderedMenuSection {
-  key: string;
-  label: string;
-  icon: MainMenuSectionGroup['icon'];
-  isDrink: boolean;
-  subCategories: SubCategorySection[];
-  totalCount: number;
-}
 
 interface ToastState {
   tone: 'success' | 'error';
   message: string;
-}
-
-const ASSET_PHOTOS = import.meta.glob<string>('../assets/photos/**/*.{jpg,jpeg,png,webp}', {
-  eager: true,
-  import: 'default',
-});
-
-const PHOTO_BY_NAME: Record<string, string> = Object.fromEntries(
-  Object.entries(ASSET_PHOTOS).map(([fullPath, modUrl]) => [
-    fullPath.split('/').pop() || fullPath,
-    modUrl,
-  ])
-);
-
-function resolveMenuPhoto(imageUrl?: string | null, dishName = ''): string | null {
-  const mappedDish = dishName ? matchDishPhoto(dishName) : null;
-  if (mappedDish) return mappedDish;
-
-  if (!imageUrl) return null;
-  if (imageUrl.startsWith('data:') || imageUrl.startsWith('http')) {
-    return imageUrl;
-  }
-
-  const filename = imageUrl.split('/').pop();
-  if (filename && PHOTO_BY_NAME[filename]) {
-    return PHOTO_BY_NAME[filename];
-  }
-
-  return imageUrl.startsWith('/') ? imageUrl : null;
-}
-
-function matchDishPhoto(name?: string | null): string | null {
-  const filename = DISH_PHOTO_BY_NAME[String(name || '').trim().toLowerCase()];
-  return filename ? PHOTO_BY_NAME[filename] || null : null;
-}
-
-const MAIN_MENU_GROUPS: MainMenuSectionGroup[] = [
-  {
-    key: 'soup-and-starters',
-    label: 'Soup & Starters',
-    icon: Soup,
-    slugs: ['soups-and-starters', 'vegetarian-starters', 'non-vegetarian-starters'],
-    isDrink: false,
-  },
-  {
-    key: 'mains',
-    label: 'Mains',
-    icon: Fish,
-    slugs: ['seafood-specialities', 'vegetarian-main-course', 'non-vegetarian-main-course'],
-    isDrink: false,
-  },
-  {
-    key: 'biryani-thali-and-rice-dal',
-    label: 'Biryani, Thali & Rice Dal',
-    icon: Utensils,
-    slugs: ['biryani-thali-and-rice'],
-    isDrink: false,
-  },
-  {
-    key: 'sides-and-breads',
-    label: 'Sides & Breads',
-    icon: Wheat,
-    slugs: ['dal-and-sides', 'indian-breads'],
-    isDrink: false,
-  },
-  {
-    key: 'desserts',
-    label: 'Desserts',
-    icon: CakeSlice,
-    slugs: ['desserts'],
-    isDrink: false,
-  },
-  {
-    key: 'drinks-and-bar',
-    label: 'Drinks & Bar',
-    icon: Martini,
-    slugs: [
-      'cocktails-liit-sangria',
-      'whiskey-scotch-single-malt',
-      'beer-and-breezers',
-      'wines-and-sparkling',
-      'vodka-gin-tequila-rum',
-      'beverages',
-      'mocktails',
-    ],
-    isDrink: true,
-  },
-];
-
-const BAR_CATEGORY_SLUGS = new Set([
-  'cocktails-liit-sangria',
-  'whiskey-scotch-single-malt',
-  'beer-and-breezers',
-  'wines-and-sparkling',
-  'vodka-gin-tequila-rum',
-  'beverages',
-  'mocktails',
-]);
-
-function buildDrinksSubCategories(
-  catBySlug: Map<string, MenuCatalogCategory>,
-  filterItems: (items: MenuCatalogItem[]) => MenuCatalogItem[]
-): SubCategorySection[] {
-  const getItems = (slug: string): MenuCatalogItem[] => catBySlug.get(slug)?.items || [];
-
-  const cocktails = getItems('cocktails-liit-sangria');
-  const whiskeys = getItems('whiskey-scotch-single-malt');
-  const beerAndBreezers = getItems('beer-and-breezers');
-  const wines = getItems('wines-and-sparkling');
-  const mixedSpirits = getItems('vodka-gin-tequila-rum');
-  const extraBev = [...getItems('beverages'), ...getItems('mocktails')];
-
-  const isBreezerItem = (item: MenuCatalogItem) =>
-    /breezer/i.test(item.name || '') || /breezer/i.test(item.description || '');
-  const descEquals = (item: MenuCatalogItem, ...labels: string[]) => {
-    const d = String(item.description || '').trim().toLowerCase();
-    return labels.some((lbl) => d === lbl);
-  };
-
-  const breezers = beerAndBreezers.filter(isBreezerItem);
-  const beers = beerAndBreezers.filter((item) => !isBreezerItem(item));
-  const vodkaGin = mixedSpirits.filter((item) => descEquals(item, 'vodka', 'gin'));
-  const tequilaLiqueurs = mixedSpirits.filter((item) =>
-    descEquals(item, 'tequila', 'liqueurs')
-  );
-  const rumBrandy = mixedSpirits.filter((item) => descEquals(item, 'rum', 'brandy'));
-  const otherSpirits = mixedSpirits.filter(
-    (item) => !descEquals(item, 'vodka', 'gin', 'tequila', 'liqueurs', 'rum', 'brandy')
-  );
-
-  return [
-    { key: 'cocktails-liit-sangria', label: 'Cocktails, LIIT & Sangria', items: cocktails },
-    { key: 'whiskey-scotch-single-malt', label: 'Whiskey, Scotch & Single Malt', items: whiskeys },
-    { key: 'draught-and-bottled-beer', label: 'Draught & Bottled Beer', items: beers },
-    { key: 'breezer-and-wines', label: 'Breezer & Wines', items: [...breezers, ...wines] },
-    { key: 'vodka-and-gin', label: 'Vodka & Gin', items: vodkaGin },
-    { key: 'tequila-and-liqueurs', label: 'Tequila & Liqueurs', items: tequilaLiqueurs },
-    { key: 'rum-and-brandy', label: 'Rum & Brandy', items: rumBrandy },
-    {
-      key: 'other-bar-beverages',
-      label: 'Beverages & Specials',
-      items: [...otherSpirits, ...extraBev],
-    },
-  ]
-    .map((bucket) => ({
-      key: bucket.key,
-      label: bucket.label,
-      items: filterItems(bucket.items),
-    }))
-    .filter((bucket) => bucket.items.length > 0);
 }
 
 const STATUS_META: Record<string, { label: string; step: number }> = {
@@ -238,116 +71,109 @@ function getStorageKey(tableToken: string): string {
   return `sfs_web_order_refs:${tableToken}`;
 }
 
-function isDrinkFallbackItem(item: KitchenMenuItem | RawDrinkItem): item is RawDrinkItem {
-  return Array.isArray((item as RawDrinkItem).variants);
+const LOBBY_TOKEN_STORAGE_KEY = 'sfs_qr_lobby_session_v1';
+
+interface StoredLobbyCredentials {
+  participantToken: string;
+  sessionCode?: string;
+  tableNumber?: string;
 }
 
-function buildLocalMenuFallback(): { categories: MenuCatalogCategory[] } {
-  const combinedCategories: Array<{
-    id: string;
-    slug: string;
-    name: string;
-    defaultImage: string | null;
-    items: Array<KitchenMenuItem | RawDrinkItem>;
-  }> = [
-    ...MENU_CATEGORIES.map((cat) => ({
-      id: cat.id,
-      slug: cat.id,
-      name: cat.label,
-      defaultImage: null,
-      items: cat.items,
-    })),
-    ...DRINKS_CATEGORIES.map((cat) => ({
-      id: cat.slug,
-      slug: cat.slug,
-      name: cat.name,
-      defaultImage: cat.defaultImage || null,
-      items: cat.items,
-    })),
-  ];
+function readStoredLobbyCredentials(): StoredLobbyCredentials | null {
+  try {
+    const raw = localStorage.getItem(LOBBY_TOKEN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredLobbyCredentials;
+    return parsed && typeof parsed.participantToken === 'string' && parsed.participantToken.trim()
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
 
+function writeStoredLobbyCredentials(creds: StoredLobbyCredentials | null) {
+  try {
+    if (!creds) {
+      localStorage.removeItem(LOBBY_TOKEN_STORAGE_KEY);
+    } else {
+      localStorage.setItem(LOBBY_TOKEN_STORAGE_KEY, JSON.stringify(creds));
+    }
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function buildTablePayloadFromLobby(
+  snap: QrSessionSnapshot,
+  menu: { categories: MenuCatalogCategory[] } | null
+): TableMenuPayload {
   return {
-    categories: combinedCategories.map((cat) => ({
-      id: cat.id,
-      slug: cat.slug,
-      name: cat.name,
-      items: cat.items.map((item, idx): MenuCatalogItem => {
-        if (isDrinkFallbackItem(item)) {
-          return {
-            id: `${cat.slug}-${idx}`,
-            name: item.name,
-            description: item.description || '',
-            dietType: item.dietType || 'VEG',
-            isChefSpecial: Boolean(item.isChefSpecial),
-            isAvailable: true,
-            isApc: Boolean(item.isApc),
-            basePrice: Number(item.basePrice ?? 0),
-            taxRatePercent: 5,
-            imageUrl: item.imageUrl || cat.defaultImage || matchDishPhoto(item.name),
-            variants: item.variants.map((v, vIdx) => ({
-              id: `${cat.slug}-${idx}-v${vIdx}`,
-              name: v.name,
-              price: Number(v.price),
-              isDefault: Boolean(v.isDefault),
-            })),
-            addons: [],
-          };
-        }
+    canOrder: snap.session.canOrder,
+    isBrowseOnly: false,
+    reason: snap.session.reason || undefined,
+    table: {
+      tableNumber: snap.session.tableNumber,
+      label: snap.session.tableLabel,
+      floorName: snap.session.floorName,
+      capacity: snap.session.capacity,
+    },
+    sessionState: {
+      hasActiveSession: true,
+      sessionStatus: snap.session.status,
+      canOrder: snap.session.canOrder,
+      requiresContactInfo: false,
+      guestCount: snap.session.guestCount,
+    },
+    menu,
+  };
+}
 
-        const rawPrice = String(item.price ?? '0').trim();
-        const isApc = rawPrice.toUpperCase() === 'APC';
-        const parts = isApc
-          ? []
-          : rawPrice
-              .split('/')
-              .map((p) => Number(p.replace(/[^0-9.]/g, '')))
-              .filter((n) => Number.isFinite(n) && n > 0);
-
-        const variants =
-          parts.length > 1
-            ? parts.map((val, vIdx) => ({
-                id: `${cat.id}-${idx}-v${vIdx}`,
-                name: `Option ${vIdx + 1}`,
-                price: val,
-                isDefault: vIdx === 0,
-              }))
-            : [];
-
-        const dietType: DietType =
-          item.diet === 'veg'
-            ? 'VEG'
-            : item.diet === 'both'
-              ? 'BOTH'
-              : 'NON_VEG';
-
-        return {
-          id: `${cat.id}-${idx}`,
-          name: item.name,
-          description: item.description || '',
-          dietType,
-          isChefSpecial: Boolean(item.isChefSpecial),
-          isAvailable: true,
-          isApc,
-          basePrice: parts[0] ?? 0,
-          taxRatePercent: 5,
-          imageUrl: matchDishPhoto(item.name) || cat.defaultImage,
-          variants,
-          addons: [],
-        };
-      }),
-    })),
+function buildBrowsePayloadFromMenu(
+  menu: { categories: MenuCatalogCategory[] }
+): TableMenuPayload {
+  return {
+    canOrder: true,
+    isBrowseOnly: true,
+    table: null,
+    sessionState: {
+      hasActiveSession: false,
+      sessionStatus: null,
+      canOrder: true,
+      requiresContactInfo: false,
+      guestCount: null,
+    },
+    menu,
   };
 }
 
 export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: boolean }) {
   const { tableToken } = useParams<{ tableToken?: string }>();
   const navigate = useNavigate();
-  const effectiveBrowseMode = isPublicBrowse || !tableToken;
+  const effectiveBrowseMode = Boolean(isPublicBrowse);
+  const isLobbyMode = !effectiveBrowseMode && !tableToken;
+
+  const syncedBrowseMenu = useSyncedPublicMenu('public', effectiveBrowseMode);
+  const { refreshMenu: refreshPublicBrowseMenu } = syncedBrowseMenu;
 
   const [tableData, setTableData] = useState<TableMenuPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState<ToastState | null>(null);
+
+  // Generic QR Lobby + Real-Time Shared Session State
+  const [participantToken, setParticipantToken] = useState<string | null>(() =>
+    !isPublicBrowse && !tableToken ? readStoredLobbyCredentials()?.participantToken ?? null : null
+  );
+  const [lobbyState, setLobbyState] = useState<QrSessionSnapshot | null>(null);
+  const [lobbyMenu, setLobbyMenu] = useState<{ categories: MenuCatalogCategory[] } | null>(null);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [busyCartItemId, setBusyCartItemId] = useState<string | null>(null);
+  const lobbyWsRef = useRef<WebSocket | null>(null);
+  const wsPingRef = useRef<number | null>(null);
+  const wsReconnectRef = useRef<number | null>(null);
+  const wsRetryCountRef = useRef(0);
+  const latestCartVersionRef = useRef(0);
 
   // Customer Check-In state (required once per QR dining session)
   const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '' });
@@ -437,34 +263,104 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     };
   }, [effectiveBrowseMode, tableData?.table?.tableNumber]);
 
+  const clearLobbySession = useCallback((showClosedMessage = false) => {
+    writeStoredLobbyCredentials(null);
+    if (wsReconnectRef.current) {
+      window.clearTimeout(wsReconnectRef.current);
+      wsReconnectRef.current = null;
+    }
+    if (wsPingRef.current) {
+      window.clearInterval(wsPingRef.current);
+      wsPingRef.current = null;
+    }
+    if (lobbyWsRef.current) {
+      try {
+        lobbyWsRef.current.close(1000, 'Left lobby session');
+      } catch {
+        // ignore close error
+      }
+      lobbyWsRef.current = null;
+    }
+    setWsConnected(false);
+    setParticipantToken(null);
+    setLobbyState(null);
+    setTableData(null);
+    latestCartVersionRef.current = 0;
+    setActiveView('MENU');
+    setCheckoutOpen(false);
+    setMobileCartOpen(false);
+    if (showClosedMessage) {
+      setClosedNotice(true);
+    }
+  }, []);
+
+  const applyLobbySnapshot = useCallback(
+    (snap: QrSessionSnapshot, menuOverride?: { categories: MenuCatalogCategory[] } | null) => {
+      latestCartVersionRef.current = Math.max(latestCartVersionRef.current, snap.cartVersion);
+      setLobbyState(snap);
+      if (menuOverride) {
+        setLobbyMenu(menuOverride);
+      }
+      const resolvedMenu = menuOverride ?? lobbyMenu;
+      setTableData((prev) => buildTablePayloadFromLobby(snap, resolvedMenu || prev?.menu || null));
+    },
+    [lobbyMenu]
+  );
+
+  const handleEnteredLobbySession = useCallback(
+    (res: QrSessionEntryResponse) => {
+      writeStoredLobbyCredentials({
+        participantToken: res.participantToken,
+        sessionCode: res.state.session.sessionCode,
+        tableNumber: res.state.session.tableNumber,
+      });
+      setClosedNotice(false);
+      setParticipantToken(res.participantToken);
+      setLobbyMenu(res.menu);
+      latestCartVersionRef.current = res.state.cartVersion;
+      setLobbyState(res.state);
+      setTableData(buildTablePayloadFromLobby(res.state, res.menu));
+      setLoadError('');
+      setLoading(false);
+      showToast(
+        'success',
+        `Connected to Table ${res.state.session.tableNumber} (${res.state.session.sessionCode}).`
+      );
+    },
+    [showToast]
+  );
+
   const fetchTableState = useCallback(async () => {
     try {
       if (effectiveBrowseMode) {
-        let menuPayload = null;
-        try {
-          const res = await qrApiRequest('/api/v1/qr/menu');
-          menuPayload = res?.menu || buildLocalMenuFallback();
-        } catch {
-          menuPayload = buildLocalMenuFallback();
-        }
-        setTableData({
-          canOrder: true,
-          isBrowseOnly: true,
-          table: null,
-          sessionState: {
-            hasActiveSession: false,
-            sessionStatus: null,
-            canOrder: true,
-            requiresContactInfo: false,
-            guestCount: null,
-          },
-          menu: menuPayload,
-        });
-        setLoadError('');
+        await refreshPublicBrowseMenu({ forceFresh: true });
         return;
       }
 
-      const res = await qrApiRequest(`/api/v1/qr/tables/${encodeURIComponent(tableToken)}`);
+      if (isLobbyMode) {
+        if (!participantToken) {
+          setLoadError('');
+          return;
+        }
+        try {
+          const res = await fetchQrSessionStateRequest(participantToken, true);
+          applyLobbySnapshot(res.state, res.menu ?? null);
+          setLoadError('');
+        } catch (err) {
+          if (
+            err instanceof QrApiError &&
+            (err.code === 'SESSION_CLOSED' || err.code === 'PARTICIPANT_TOKEN_INVALID')
+          ) {
+            clearLobbySession(err.code === 'SESSION_CLOSED');
+            setLoadError('');
+          } else {
+            throw err;
+          }
+        }
+        return;
+      }
+
+      const res = await qrApiRequest(`/api/v1/qr/tables/${encodeURIComponent(tableToken!)}`);
       setTableData(res);
       setLoadError('');
     } catch (err) {
@@ -473,22 +369,242 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
           ? err.message
           : effectiveBrowseMode
             ? 'Unable to load the menu right now.'
-            : 'Unable to validate this table QR code.'
+            : isLobbyMode
+              ? 'Unable to reconnect to your table session.'
+              : 'Unable to validate this table QR code.'
       );
     } finally {
       setLoading(false);
     }
-  }, [effectiveBrowseMode, tableToken]);
+  }, [
+    applyLobbySnapshot,
+    clearLobbySession,
+    effectiveBrowseMode,
+    isLobbyMode,
+    participantToken,
+    refreshPublicBrowseMenu,
+    tableToken,
+  ]);
 
   useEffect(() => {
+    if (!effectiveBrowseMode) return;
+    setLoading(syncedBrowseMenu.loading);
+    if (syncedBrowseMenu.menu) {
+      setTableData(buildBrowsePayloadFromMenu({ categories: syncedBrowseMenu.menu.categories }));
+      setLoadError('');
+    } else if (syncedBrowseMenu.error) {
+      setTableData(null);
+      setLoadError(syncedBrowseMenu.error);
+    }
+  }, [
+    effectiveBrowseMode,
+    syncedBrowseMenu.error,
+    syncedBrowseMenu.loading,
+    syncedBrowseMenu.menu,
+  ]);
+
+  useEffect(() => {
+    if (effectiveBrowseMode) return undefined;
     setLoading(true);
     void fetchTableState();
-    if (effectiveBrowseMode) return undefined;
+    if (isLobbyMode) return undefined;
+
     const timer = window.setInterval(() => {
       void fetchTableState();
     }, 10000);
-    return () => window.clearInterval(timer);
-  }, [effectiveBrowseMode, fetchTableState]);
+
+    let active = true;
+    let publicWs: WebSocket | null = null;
+    try {
+      publicWs = new WebSocket(getPublicWsUrl());
+      publicWs.onmessage = (ev) => {
+        if (!active) return;
+        try {
+          const msg = JSON.parse(String(ev.data)) as { event?: string };
+          if (msg.event === 'menu:updated') {
+            void fetchTableState();
+          }
+        } catch {
+          // ignore
+        }
+      };
+    } catch {
+      // ignore WS failure; polling remains active
+    }
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      if (publicWs) {
+        try {
+          publicWs.close(1000, 'Cleanup');
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [effectiveBrowseMode, isLobbyMode, fetchTableState]);
+
+  // Real-time WebSocket synchronization + auto-reconnect + visibility resync for QR Lobby sessions
+  useEffect(() => {
+    if (!isLobbyMode || !participantToken) return undefined;
+    let active = true;
+
+    const cleanupSocketTimers = () => {
+      if (wsPingRef.current) {
+        window.clearInterval(wsPingRef.current);
+        wsPingRef.current = null;
+      }
+      if (wsReconnectRef.current) {
+        window.clearTimeout(wsReconnectRef.current);
+        wsReconnectRef.current = null;
+      }
+    };
+
+    const connectWs = () => {
+      if (!active || !participantToken) return;
+      cleanupSocketTimers();
+
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(getQrWsUrl(participantToken));
+      } catch {
+        setWsConnected(false);
+        return;
+      }
+      lobbyWsRef.current = ws;
+
+      ws.onopen = () => {
+        if (!active) return;
+        wsRetryCountRef.current = 0;
+        setWsConnected(true);
+        wsPingRef.current = window.setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 15000);
+      };
+
+      ws.onmessage = (event) => {
+        if (!active) return;
+        try {
+          const msg = JSON.parse(String(event.data)) as { event: string; payload: any };
+          if (msg.event === 'session:sync' && msg.payload) {
+            applyLobbySnapshot(msg.payload as QrSessionSnapshot);
+          } else if (msg.event === 'cart:updated' && msg.payload) {
+            const { cart, cartVersion, sessionStatus, actorName } = msg.payload;
+            setLobbyState((prev) => {
+              if (!prev) return prev;
+              if (typeof cartVersion === 'number' && cartVersion < prev.cartVersion) {
+                return prev;
+              }
+              latestCartVersionRef.current = cartVersion ?? prev.cartVersion;
+              const nextStatus = sessionStatus || prev.session.status;
+              const nextCanOrder = ['OPEN', 'ORDERING', 'REOPENED'].includes(nextStatus);
+              const nextSnap: QrSessionSnapshot = {
+                ...prev,
+                cartVersion: cartVersion ?? prev.cartVersion,
+                cart: cart ?? prev.cart,
+                session: {
+                  ...prev.session,
+                  status: nextStatus,
+                  cartVersion: cartVersion ?? prev.session.cartVersion,
+                  canOrder: nextCanOrder,
+                },
+              };
+              setTableData((td) =>
+                buildTablePayloadFromLobby(nextSnap, lobbyMenu || td?.menu || null)
+              );
+              return nextSnap;
+            });
+            if (actorName && actorName !== lobbyState?.currentParticipant?.displayName) {
+              showToast('success', `${actorName} updated the shared table cart.`);
+            }
+          } else if (msg.event === 'qr:participant_joined' && msg.payload) {
+            const joinedName = msg.payload?.participant?.displayName || 'A guest';
+            if (joinedName !== lobbyState?.currentParticipant?.displayName) {
+              showToast('success', `${joinedName} joined your table session.`);
+            }
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'sync' }));
+            }
+          } else if (msg.event === 'order:created' && msg.payload) {
+            if (msg.payload?.submittedBy !== lobbyState?.currentParticipant?.displayName) {
+              showToast(
+                'success',
+                `Order ${msg.payload?.orderNumber || ''} sent to kitchen by ${
+                  msg.payload?.submittedBy || 'a diner'
+                }.`
+              );
+            }
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'sync' }));
+            }
+          } else if (msg.event === 'menu:updated') {
+            void fetchTableState();
+          } else if (msg.event === 'session:closed') {
+            active = false;
+            clearLobbySession(true);
+          }
+        } catch {
+          // Ignore malformed frame
+        }
+      };
+
+      ws.onclose = (ev) => {
+        if (!active) return;
+        cleanupSocketTimers();
+        setWsConnected(false);
+        if (ev.code === 1008) {
+          void fetchTableState();
+          return;
+        }
+        const delay = Math.min(10000, 1000 * Math.pow(2, Math.min(wsRetryCountRef.current, 3)));
+        wsRetryCountRef.current += 1;
+        wsReconnectRef.current = window.setTimeout(connectWs, delay);
+      };
+    };
+
+    connectWs();
+
+    const handleReconnectSignal = () => {
+      if (!active || document.visibilityState === 'hidden') return;
+      void fetchTableState();
+      if (!lobbyWsRef.current || lobbyWsRef.current.readyState === WebSocket.CLOSED) {
+        wsRetryCountRef.current = 0;
+        connectWs();
+      } else if (lobbyWsRef.current.readyState === WebSocket.OPEN) {
+        lobbyWsRef.current.send(JSON.stringify({ type: 'sync' }));
+      }
+    };
+
+    window.addEventListener('online', handleReconnectSignal);
+    document.addEventListener('visibilitychange', handleReconnectSignal);
+
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleReconnectSignal);
+      document.removeEventListener('visibilitychange', handleReconnectSignal);
+      cleanupSocketTimers();
+      if (lobbyWsRef.current) {
+        try {
+          lobbyWsRef.current.close(1000, 'Effect cleanup');
+        } catch {
+          // ignore
+        }
+        lobbyWsRef.current = null;
+      }
+    };
+  }, [
+    applyLobbySnapshot,
+    clearLobbySession,
+    fetchTableState,
+    isLobbyMode,
+    lobbyMenu,
+    lobbyState?.currentParticipant?.displayName,
+    participantToken,
+    showToast,
+  ]);
 
   const persistRefs = useCallback(
     (refs: OrderTrackingRef[]) => {
@@ -603,104 +719,11 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     setManualFilterCollapsed({});
   }, [search, dietFilter]);
 
-  // Dynamic Main Menu category sections built directly from the loaded menu database
-  const { dynamicSections, sidebarCategories } = useMemo(() => {
-    const categories = tableData?.menu?.categories || [];
-    const q = search.trim().toLowerCase();
-
-    const filterItems = (items: MenuCatalogItem[]) =>
-      items.filter((item) => {
-        if (dietFilter === 'VEG' && item.dietType !== 'VEG' && item.dietType !== 'VEGAN') {
-          return false;
-        }
-        if (
-          dietFilter === 'NON_VEG' &&
-          item.dietType !== 'NON_VEG' &&
-          item.dietType !== 'BOTH'
-        ) {
-          return false;
-        }
-        if (dietFilter === 'CHEF' && !item.isChefSpecial) {
-          return false;
-        }
-        if (q) {
-          return (
-            item.name.toLowerCase().includes(q) ||
-            (item.description || '').toLowerCase().includes(q)
-          );
-        }
-        return true;
-      });
-
-    const catBySlug = new Map<string, MenuCatalogCategory>(
-      categories.map((c) => [c.slug || c.id, c])
-    );
-    const assignedSlugs = new Set<string>();
-
-    const groupedAll: RenderedMenuSection[] = MAIN_MENU_GROUPS.map((grp): RenderedMenuSection => {
-      if (grp.isDrink) {
-        for (const slug of grp.slugs) {
-          if (catBySlug.has(slug)) assignedSlugs.add(slug);
-        }
-        const subCategories = buildDrinksSubCategories(catBySlug, filterItems);
-        const totalCount = subCategories.reduce((sum, sc) => sum + sc.items.length, 0);
-        return {
-          key: grp.key,
-          label: grp.label,
-          icon: grp.icon,
-          isDrink: true,
-          subCategories,
-          totalCount,
-        };
-      }
-
-      const subCategories: SubCategorySection[] = [];
-      for (const slug of grp.slugs) {
-        const cat = catBySlug.get(slug);
-        if (!cat) continue;
-        assignedSlugs.add(slug);
-        const filtered = filterItems(cat.items || []);
-        if (filtered.length > 0) {
-          subCategories.push({
-            key: cat.slug || cat.id,
-            label: cat.name,
-            items: filtered,
-          });
-        }
-      }
-      const totalCount = subCategories.reduce((sum, sc) => sum + sc.items.length, 0);
-      return {
-        key: grp.key,
-        label: grp.label,
-        icon: grp.icon,
-        isDrink: false,
-        subCategories,
-        totalCount,
-      };
-    }).filter((grp) => grp.totalCount > 0);
-
-    for (const cat of categories) {
-      const slug = cat.slug || cat.id;
-      if (assignedSlugs.has(slug)) continue;
-      const filtered = filterItems(cat.items || []);
-      if (filtered.length === 0) continue;
-      groupedAll.push({
-        key: slug,
-        label: cat.name,
-        icon: Utensils,
-        isDrink: BAR_CATEGORY_SLUGS.has(slug),
-        subCategories: [{ key: slug, label: cat.name, items: filtered }],
-        totalCount: filtered.length,
-      });
-    }
-
-    const navList = [
-      { key: 'ALL', label: 'All Items', icon: LayoutGrid },
-      ...groupedAll.map(({ key, label, icon }) => ({ key, label, icon })),
-    ];
-
-    return { dynamicSections: groupedAll, sidebarCategories: navList };
-  }, [tableData, dietFilter, search]);
+  // Dynamic Main Menu category sections built directly from the loaded RMS menu database
+  const { dynamicSections, sidebarCategories } = useMemo(
+    () => buildMenuSections(tableData?.menu?.categories || [], { search, dietFilter }),
+    [tableData, dietFilter, search]
+  );
 
   const toggleCategoryAccordion = (key: string) => {
     if (hasActiveFilter) {
@@ -743,17 +766,106 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     });
   };
 
+  const catalogItemById = useMemo(() => {
+    const map = new Map<string, MenuCatalogItem>();
+    for (const cat of tableData?.menu?.categories || []) {
+      for (const item of cat.items || []) {
+        map.set(item.id, item);
+      }
+    }
+    return map;
+  }, [tableData]);
+
+  const effectiveCart = useMemo<CartEntry[]>(() => {
+    if (!isLobbyMode) return cart;
+    if (!lobbyState) return [];
+    return lobbyState.cart.items.map((sc) => {
+      const matchedItem = catalogItemById.get(sc.menuItemId);
+      const fallbackItem: MenuCatalogItem = matchedItem || {
+        id: sc.menuItemId,
+        name: sc.itemName,
+        basePrice: sc.unitPrice,
+        isAvailable: sc.isAvailable,
+        taxRatePercent: sc.taxRatePercent,
+        variants: [],
+        addons: [],
+      };
+      const matchedVariant = sc.variantId
+        ? fallbackItem.variants.find((v) => v.id === sc.variantId) || {
+            id: sc.variantId,
+            name: sc.variantName || 'Selected',
+            price: sc.unitPrice,
+          }
+        : null;
+      const matchedAddons = sc.addonIds.map((addonId, idx) => {
+        const found = fallbackItem.addons.find((a) => a.id === addonId);
+        return found || { id: addonId, name: sc.addonNames[idx] || 'Addon', price: 0 };
+      });
+      return {
+        key: sc.id,
+        cartItemId: sc.id,
+        version: sc.version,
+        addedByParticipantId: sc.addedByParticipantId,
+        addedByName: sc.addedByName,
+        updatedByName: sc.updatedByName,
+        item: fallbackItem,
+        variant: matchedVariant,
+        addons: matchedAddons,
+        quantity: sc.quantity,
+        notes: sc.notes || '',
+      };
+    });
+  }, [cart, catalogItemById, isLobbyMode, lobbyState]);
+
   // Map quick cart quantity per dish ID
   const quickQtyByItemId = useMemo(() => {
     const map = new Map<string, number>();
-    for (const entry of cart) {
+    for (const entry of effectiveCart) {
       map.set(entry.item.id, (map.get(entry.item.id) || 0) + entry.quantity);
     }
     return map;
-  }, [cart]);
+  }, [effectiveCart]);
 
-  const handleQuickAdd = (item: MenuCatalogItem) => {
+  const handleLobbyCartError = useCallback(
+    (err: unknown, fallbackMessage: string) => {
+      if (err instanceof QrApiError) {
+        if (err.code === 'SESSION_CLOSED' || err.code === 'PARTICIPANT_TOKEN_INVALID') {
+          clearLobbySession(err.code === 'SESSION_CLOSED');
+          return;
+        }
+        if (err.code === 'STALE_CART_STATE' && err.details) {
+          applyLobbySnapshot(err.details as QrSessionSnapshot);
+          showToast('error', err.message);
+          return;
+        }
+        showToast('error', err.message);
+        return;
+      }
+      showToast('error', fallbackMessage);
+    },
+    [applyLobbySnapshot, clearLobbySession, showToast]
+  );
+
+  const handleQuickAdd = async (item: MenuCatalogItem) => {
     if (!item.isAvailable) return;
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      setBusyCartItemId(item.id);
+      try {
+        const res = await addSharedCartItemRequest(participantToken, {
+          menuItemId: item.id,
+          quantity: 1,
+        });
+        applyLobbySnapshot(res.state);
+        showToast('success', `Added ${item.name} to shared table cart.`);
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to add item to shared cart.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+
     const key = `${item.id}:base::`;
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.key === key);
@@ -770,7 +882,35 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     showToast('success', `Added ${item.name} to cart.`);
   };
 
-  const handleUpdateQuickQty = (item: MenuCatalogItem, delta: number) => {
+  const handleUpdateQuickQty = async (item: MenuCatalogItem, delta: number) => {
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      if (delta > 0) {
+        await handleQuickAdd(item);
+        return;
+      }
+      const myId = lobbyState.currentParticipant?.id;
+      const targetRow =
+        lobbyState.cart.items.find(
+          (r) => r.menuItemId === item.id && r.addedByParticipantId === myId
+        ) || lobbyState.cart.items.find((r) => r.menuItemId === item.id);
+      if (!targetRow) return;
+
+      setBusyCartItemId(targetRow.id);
+      try {
+        const res = await updateSharedCartItemRequest(participantToken, targetRow.id, {
+          quantity: Math.max(0, targetRow.quantity + delta),
+          expectedVersion: targetRow.version,
+        });
+        applyLobbySnapshot(res.state);
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to update item quantity.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+
     const baseKey = `${item.id}:base::`;
     setCart((prev) => {
       const targetIdx = prev.findIndex((c) => c.key === baseKey);
@@ -795,10 +935,33 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     setCustomNotes('');
   };
 
-  const handleAddFromModal = () => {
+  const handleAddFromModal = async () => {
     if (!customItem) return;
     const variant = customItem.variants.find((v) => v.id === customVariantId) || null;
     const addons = customItem.addons.filter((a) => customAddonIds.includes(a.id));
+
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      setBusyCartItemId(customItem.id);
+      try {
+        const res = await addSharedCartItemRequest(participantToken, {
+          menuItemId: customItem.id,
+          variantId: variant?.id || null,
+          addonIds: addons.map((a) => a.id),
+          quantity: customQty,
+          notes: customNotes.trim() || null,
+        });
+        applyLobbySnapshot(res.state);
+        showToast('success', `Added ${customQty}× ${customItem.name} to shared table cart.`);
+        setCustomItem(null);
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to add customized dish.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+
     const addonKey = addons.map((a) => a.id).sort().join(',');
     const key = `${customItem.id}:${variant?.id || 'base'}:${addonKey}:${customNotes.trim()}`;
 
@@ -826,7 +989,26 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     setCustomItem(null);
   };
 
-  const handleUpdateCartItemQty = (key: string, delta: number) => {
+  const handleUpdateCartItemQty = async (key: string, delta: number) => {
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      const targetRow = lobbyState.cart.items.find((r) => r.id === key);
+      if (!targetRow) return;
+      setBusyCartItemId(targetRow.id);
+      try {
+        const res = await updateSharedCartItemRequest(participantToken, targetRow.id, {
+          quantity: Math.max(0, targetRow.quantity + delta),
+          expectedVersion: targetRow.version,
+        });
+        applyLobbySnapshot(res.state);
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to update cart quantity.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+
     setCart((prev) =>
       prev
         .map((c) => (c.key === key ? { ...c, quantity: c.quantity + delta } : c))
@@ -834,11 +1016,57 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     );
   };
 
-  const handleRemoveCartItem = (key: string) => {
+  const handleRemoveCartItem = async (key: string) => {
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      const targetRow = lobbyState.cart.items.find((r) => r.id === key);
+      if (!targetRow) return;
+      setBusyCartItemId(targetRow.id);
+      try {
+        const res = await updateSharedCartItemRequest(participantToken, targetRow.id, {
+          quantity: 0,
+          expectedVersion: targetRow.version,
+        });
+        applyLobbySnapshot(res.state);
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to remove item.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+
     setCart((prev) => prev.filter((c) => c.key !== key));
   };
 
+  const handleClearCart = async () => {
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState?.session.canOrder) return;
+      setBusyCartItemId('ALL');
+      try {
+        const res = await clearSharedCartRequest(participantToken, lobbyState.cartVersion);
+        applyLobbySnapshot(res.state);
+        showToast('success', 'Shared cart cleared.');
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to clear shared cart.');
+      } finally {
+        setBusyCartItemId(null);
+      }
+      return;
+    }
+    setCart([]);
+  };
+
   const cartSummary = useMemo<CartSummary>(() => {
+    if (isLobbyMode && lobbyState) {
+      return {
+        totalCount: lobbyState.cart.totalCount,
+        subtotal: lobbyState.cart.subtotal,
+        estTax: lobbyState.cart.estTax,
+        total: lobbyState.cart.total,
+      };
+    }
+
     let totalCount = 0;
     let subtotal = 0;
     let estTax = 0;
@@ -856,9 +1084,37 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
       estTax,
       total: subtotal + estTax,
     };
-  }, [cart]);
+  }, [cart, isLobbyMode, lobbyState]);
+
+  const effectiveTrackedOrders = isLobbyMode && lobbyState ? lobbyState.orders : trackedOrders;
 
   const handlePlaceOrder = async () => {
+    if (isLobbyMode) {
+      if (!participantToken || !lobbyState || lobbyState.cart.items.length === 0) return;
+      setSubmittingOrder(true);
+      try {
+        const res = await submitSharedCartOrderRequest(participantToken, {
+          notes: orderNotes.trim() || null,
+          expectedCartVersion: lobbyState.cartVersion,
+        });
+        applyLobbySnapshot(res.state);
+        setOrderNotes('');
+        setClosedNotice(false);
+        setCheckoutOpen(false);
+        setMobileCartOpen(false);
+        setActiveView('ORDERS');
+        showToast(
+          'success',
+          `Order ${res.order?.orderNumber || ''} sent for staff & kitchen review!`
+        );
+      } catch (err) {
+        handleLobbyCartError(err, 'Unable to submit shared order. Please try again.');
+      } finally {
+        setSubmittingOrder(false);
+      }
+      return;
+    }
+
     if (!tableToken || cart.length === 0) return;
     const needsContact = Boolean(tableData?.sessionState?.requiresContactInfo);
     const customerPayload = needsContact
@@ -938,28 +1194,55 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
     );
   }
 
+  if (!loading && isLobbyMode && (!participantToken || !lobbyState)) {
+    return (
+      <div className="ord-page">
+        <SessionLobbyScreen
+          closedNotice={closedNotice}
+          onDismissClosedNotice={() => setClosedNotice(false)}
+          onEnteredSession={handleEnteredLobbySession}
+        />
+      </div>
+    );
+  }
+
   if (loadError || !tableData) {
     return (
       <div className={`ord-page ${effectiveBrowseMode ? 'ord-page--with-navbar' : ''}`}>
         <div className="ord-shell">
           <div className="ord-error-card">
             <h1 className="ord-error-card__title">
-              {effectiveBrowseMode ? 'Menu Unavailable' : 'Invalid Table QR Code'}
+              {effectiveBrowseMode
+                ? 'Menu Unavailable'
+                : isLobbyMode
+                  ? 'Session Connection Interrupted'
+                  : 'Invalid Table QR Code'}
             </h1>
             <p className="ord-error-card__sub">
               {loadError || 'This table QR link is inactive or no longer valid.'}
             </p>
-            <button
-              type="button"
-              className="ord-btn ord-btn--outline"
-              onClick={() => {
-                setLoading(true);
-                void fetchTableState();
-              }}
-            >
-              <RefreshCw size={15} />
-              <span>Retry Verification</span>
-            </button>
+            <div className="ord-modal__actions">
+              <button
+                type="button"
+                className="ord-btn ord-btn--outline"
+                onClick={() => {
+                  setLoading(true);
+                  void fetchTableState();
+                }}
+              >
+                <RefreshCw size={15} />
+                <span>Retry Verification</span>
+              </button>
+              {isLobbyMode && (
+                <button
+                  type="button"
+                  className="ord-btn ord-btn--primary"
+                  onClick={() => clearLobbySession(false)}
+                >
+                  Return to Table Lobby
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -1027,25 +1310,72 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
               </span>
             </div>
 
-            {tableData.canOrder && !requiresContact && (
-              <div className="ord-qr-bar__tabs">
+            <div className="ord-qr-bar__right">
+              {isLobbyMode && lobbyState && (
+                <span className={`ord-sync-badge ${wsConnected ? 'is-live' : ''}`}>
+                  {wsConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
+                  <span>{wsConnected ? 'Live Sync' : 'Reconnecting'}</span>
+                </span>
+              )}
+
+              {tableData.canOrder && !requiresContact && (
+                <div className="ord-qr-bar__tabs">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('MENU')}
+                    className={`ord-qr-tab ${activeView === 'MENU' ? 'is-active' : ''}`}
+                  >
+                    Menu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('ORDERS')}
+                    className={`ord-qr-tab ${activeView === 'ORDERS' ? 'is-active' : ''}`}
+                  >
+                    {isLobbyMode ? 'Table Orders' : 'My Orders'} ({effectiveTrackedOrders.length})
+                  </button>
+                </div>
+              )}
+
+              {isLobbyMode && (
                 <button
                   type="button"
-                  onClick={() => setActiveView('MENU')}
-                  className={`ord-qr-tab ${activeView === 'MENU' ? 'is-active' : ''}`}
+                  onClick={() => clearLobbySession(false)}
+                  className="ord-leave-btn"
+                  title="Leave this table lobby view on your phone"
                 >
-                  Menu
+                  <LogOut size={12} />
+                  <span>Switch Table</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('ORDERS')}
-                  className={`ord-qr-tab ${activeView === 'ORDERS' ? 'is-active' : ''}`}
-                >
-                  My Orders ({trackedOrders.length})
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
+
+          {isLobbyMode && lobbyState && (
+            <div className="ord-lobby-bar-sub">
+              <div className="ord-shell ord-lobby-bar-sub__inner">
+                <span>
+                  Session <strong>{lobbyState.session.sessionCode}</strong> ·{' '}
+                  {lobbyState.session.guestCount} guests · Host: {lobbyState.session.creatorName}
+                </span>
+                <div className="ord-participant-chips">
+                  {lobbyState.participants.map((p) => {
+                    const isSelf = p.id === lobbyState.currentParticipant?.id;
+                    return (
+                      <span
+                        key={p.id}
+                        className={`ord-participant-chip ${isSelf ? 'is-self' : ''}`}
+                      >
+                        {p.displayName}
+                        {isSelf ? ' (You)' : ''}
+                        {p.isCreator ? ' ★' : ''}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </header>
       )}
 
@@ -1073,10 +1403,16 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
                   'Please speak with your steward if you would like to add more items.'}
               </p>
             </div>
-            {trackedOrders.length > 0 && (
+            {effectiveTrackedOrders.length > 0 && (
               <CustomerOrderTracker
-                orders={trackedOrders}
-                onRefresh={() => void refreshTrackedOrders(orderRefs)}
+                orders={effectiveTrackedOrders}
+                onRefresh={() => {
+                  if (isLobbyMode) {
+                    void fetchTableState();
+                  } else {
+                    void refreshTrackedOrders(orderRefs);
+                  }
+                }}
               />
             )}
           </div>
@@ -1155,8 +1491,14 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
           </section>
         ) : !effectiveBrowseMode && activeView === 'ORDERS' ? (
           <CustomerOrderTracker
-            orders={trackedOrders}
-            onRefresh={() => void refreshTrackedOrders(orderRefs)}
+            orders={effectiveTrackedOrders}
+            onRefresh={() => {
+              if (isLobbyMode) {
+                void fetchTableState();
+              } else {
+                void refreshTrackedOrders(orderRefs);
+              }
+            }}
             onOrderMore={() => setActiveView('MENU')}
           />
         ) : (
@@ -1230,34 +1572,57 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
 
               {tableBadge && (
                 <div className="ord-table-status-strip">
-                  <span>Dining at {tableBadge}</span>
-                  {trackedOrders.length > 0 && (
+                  <span>
+                    Dining at {tableBadge}
+                    {isLobbyMode && lobbyState
+                      ? ` · ${lobbyState.participantCount} ${
+                          lobbyState.participantCount === 1 ? 'diner' : 'diners'
+                        } in shared cart`
+                      : ''}
+                  </span>
+                  {effectiveTrackedOrders.length > 0 && (
                     <button
                       type="button"
                       className="ord-link-inline"
                       onClick={() => setActiveView('ORDERS')}
                     >
-                      Track {trackedOrders.length} Active Order
-                      {trackedOrders.length > 1 ? 's' : ''} →
+                      Track {effectiveTrackedOrders.length} Active Order
+                      {effectiveTrackedOrders.length > 1 ? 's' : ''} →
                     </button>
                   )}
                 </div>
               )}
 
               {dynamicSections.length === 0 ? (
-                <div className="ord-empty-results">
-                  <p>No dishes match your current search or filter.</p>
-                  <button
-                    type="button"
-                    className="ord-btn ord-btn--outline"
-                    onClick={() => {
-                      setSearch('');
-                      setDietFilter('ALL');
-                    }}
-                  >
-                    Reset Filters
-                  </button>
-                </div>
+                (tableData.menu?.categories || []).length === 0 ? (
+                  <div className="ord-empty-results">
+                    <p>Our live menu is currently being updated. Please check back shortly.</p>
+                    <button
+                      type="button"
+                      className="ord-btn ord-btn--outline"
+                      onClick={() => {
+                        setLoading(true);
+                        void fetchTableState();
+                      }}
+                    >
+                      Refresh Menu
+                    </button>
+                  </div>
+                ) : (
+                  <div className="ord-empty-results">
+                    <p>No dishes match your current search or filter.</p>
+                    <button
+                      type="button"
+                      className="ord-btn ord-btn--outline"
+                      onClick={() => {
+                        setSearch('');
+                        setDietFilter('ALL');
+                      }}
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                )
               ) : (
                 <div className="ord-sections">
                   {dynamicSections.map((sec) => {
@@ -1478,14 +1843,20 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
         >
           <div className="ord-sheet">
             <OrderCartPanel
-              cart={cart}
+              cart={effectiveCart}
               cartSummary={cartSummary}
               tableData={tableData}
               effectiveBrowseMode={effectiveBrowseMode}
               verifiedContact={verifiedContact}
-              onClearCart={() => setCart([])}
-              onUpdateCartItemQty={handleUpdateCartItemQty}
-              onRemoveCartItem={handleRemoveCartItem}
+              isSharedSession={isLobbyMode}
+              currentParticipantId={lobbyState?.currentParticipant?.id ?? null}
+              participantCount={lobbyState?.participantCount ?? 1}
+              sessionCode={lobbyState?.session.sessionCode ?? null}
+              busyItemId={busyCartItemId}
+              canModifyCart={!isLobbyMode || Boolean(lobbyState?.session.canOrder)}
+              onClearCart={() => void handleClearCart()}
+              onUpdateCartItemQty={(k, d) => void handleUpdateCartItemQty(k, d)}
+              onRemoveCartItem={(k) => void handleRemoveCartItem(k)}
               onProceedToCheckout={() => {
                 setMobileCartOpen(false);
                 setCheckoutOpen(true);
@@ -1523,6 +1894,7 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
       <CheckoutModal
         isOpen={checkoutOpen}
         effectiveBrowseMode={effectiveBrowseMode}
+        isSharedSession={isLobbyMode}
         tableData={tableData}
         verifiedContact={verifiedContact}
         cartSummary={cartSummary}
@@ -1537,7 +1909,7 @@ export function TableOrderPage({ isPublicBrowse = false }: { isPublicBrowse?: bo
           setCheckoutOpen(false);
           navigate(`/order/${encodeURIComponent(tableCodeInput.trim())}`);
         }}
-        onSubmitOrder={handlePlaceOrder}
+        onSubmitOrder={() => void handlePlaceOrder()}
         onClose={() => setCheckoutOpen(false)}
       />
     </div>
@@ -1615,6 +1987,16 @@ function CustomerOrderTracker({ orders, onRefresh, onOrderMore }: CustomerOrderT
                   </div>
                 )}
 
+                {ord.kotSummary && ord.kotSummary.length > 0 && (
+                  <div className="ord-tracker__kots">
+                    {ord.kotSummary.map((kot) => (
+                      <span key={kot.kotNumber} className="ord-tracker__kot-pill">
+                        {kot.stationName}: {kot.status}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <ul className="ord-tracker__items">
                   {ord.items.map((it, idx) => (
                     <li key={idx} className="ord-tracker__item">
@@ -1623,6 +2005,11 @@ function CustomerOrderTracker({ orders, onRefresh, onOrderMore }: CustomerOrderT
                           {it.quantity}× {it.name}
                           {it.variant ? ` (${it.variant})` : ''}
                         </span>
+                        {it.addedByName && (
+                          <span className="ord-tracker__item-author">
+                            by {it.addedByName}
+                          </span>
+                        )}
                         {it.modifiers && it.modifiers.length > 0 && (
                           <p className="ord-tracker__item-mod">
                             + {it.modifiers.map((m) => m.name).join(', ')}

@@ -21,11 +21,12 @@ function ScrollToTop() {
 
 function AppShell() {
   const { pathname } = useLocation();
-  const isHiddenQrOrderRoute = pathname.startsWith('/order/');
+  const isHiddenQrOrderRoute = pathname === '/order' || pathname.startsWith('/order/');
 
   if (isHiddenQrOrderRoute) {
     return (
       <Routes>
+        <Route path="/order" element={<TableOrderPage />} />
         <Route path="/order/:tableToken" element={<TableOrderPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

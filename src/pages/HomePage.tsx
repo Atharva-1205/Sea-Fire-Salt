@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { SIGNATURE_PREVIEW_DISHES } from '../data/menuData';
+import type { SignaturePreviewDish } from '../types/menu';
 import { HeroSection } from '../components/HeroSection';
 import { StepsFlow } from '../components/StepsFlow';
 import { InstagramReelsSection } from '../components/InstagramReelsSection';
@@ -10,9 +10,73 @@ import { Reveal } from '../components/Reveal';
 
 import coastalSurmaiImg from '../assets/photos/coastal-surmai-feast.jpg';
 import charcoalPrawnsImg from '../assets/photos/charcoal-prawns.jpg';
+import coastalFishFryImg from '../assets/photos/coastal-fish-fry.jpg';
+import handiBiryaniImg from '../assets/photos/handi-biryani.jpg';
 import thaliFeastImg from '../assets/photos/thali-feast.jpg';
 
 import './HomePage.css';
+
+const SIGNATURE_PREVIEW_DISHES: SignaturePreviewDish[] = [
+  {
+    name: 'Tandoori Rangeen Kolmi',
+    category: 'Seafood Specialities',
+    price: '₹589',
+    diet: 'non-veg',
+    isChefSpecial: true,
+    description: 'Our speciality of tiger prawns with three marinations.',
+    image: charcoalPrawnsImg,
+    imageAlt: 'Tandoori prawns over charcoal',
+  },
+  {
+    name: 'Paplet Chi Amti',
+    category: 'Seafood Specialities',
+    price: '₹749',
+    diet: 'non-veg',
+    isChefSpecial: true,
+    description: 'Pomfret curry in thick coconut gravy with a mesmerizing taste.',
+    image: coastalSurmaiImg,
+    imageAlt: 'Coastal fish preparation with spices and chutneys',
+  },
+  {
+    name: 'Bharlele Paplet',
+    category: 'Seafood Specialities',
+    price: '₹999',
+    diet: 'non-veg',
+    isChefSpecial: true,
+    description:
+      'Medium pomfret stuffed with green chutney, tiny shrimps and crumb fried.',
+    image: coastalFishFryImg,
+    imageAlt: 'Crispy spiced coastal pomfret fry',
+  },
+  {
+    name: 'Shahalyachi Chicken Biryani',
+    category: 'Biryani, Thali & Rice',
+    price: '₹429',
+    diet: 'non-veg',
+    isChefSpecial: true,
+    description:
+      "Aromatic Basmati rice cooked on 'Dum' with saffron, cardamom and mint, served with raita.",
+    image: handiBiryaniImg,
+    imageAlt: 'Traditional handi biryani garnished with fresh herbs',
+  },
+  {
+    name: 'Dalimbi Misal',
+    category: 'Vegetarian Main Course',
+    price: '₹389',
+    diet: 'veg',
+    isChefSpecial: true,
+    description:
+      'Traditional bitter bean curry with burnt garlic, sevai noodles, green chilies and brown onion.',
+  },
+  {
+    name: 'Sizzling Puranpoli',
+    category: 'Desserts',
+    price: '₹279',
+    diet: 'veg',
+    isChefSpecial: true,
+    description: 'Chef invented sizzling Puranpoli with orange sauce.',
+  },
+];
 
 const CULINARY_PILLARS = [
   {

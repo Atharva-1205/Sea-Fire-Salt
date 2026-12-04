@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BotanicalCorner } from '../components/BotanicalAccent';
 import { MenuFlipbook } from '../components/MenuFlipbook';
+import { SyncedPublicMenu } from '../components/SyncedPublicMenu';
 import { ReservationCTA } from '../components/ReservationCTA';
 import './MenuPage.css';
 
@@ -19,6 +20,8 @@ export function MenuPage() {
           <MenuFlipbook />
         </div>
       </section>
+
+      <SyncedPublicMenu />
 
       <ReservationCTA
         eyebrow="Dine With Us"

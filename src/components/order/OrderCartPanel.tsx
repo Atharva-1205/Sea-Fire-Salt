@@ -1,4 +1,4 @@
-import { ArrowRight, Minus, Plus, Store, Trash2, X } from 'lucide-react';
+import { ArrowRight, Minus, Plus, Store, Trash2, Users, X } from 'lucide-react';
 import { formatInr } from '../../lib/orderApi';
 import type { CartEntry, CartSummary, CustomerContact, TableMenuPayload } from '../../types/order';
 
@@ -41,6 +41,12 @@ interface OrderCartPanelProps {
   tableData: TableMenuPayload;
   effectiveBrowseMode: boolean;
   verifiedContact: CustomerContact | null;
+  isSharedSession?: boolean;
+  currentParticipantId?: string | null;
+  participantCount?: number;
+  sessionCode?: string | null;
+  busyItemId?: string | null;
+  canModifyCart?: boolean;
   onClearCart: () => void;
   onUpdateCartItemQty: (key: string, delta: number) => void;
   onRemoveCartItem: (key: string) => void;
@@ -55,6 +61,12 @@ export function OrderCartPanel({
   tableData,
   effectiveBrowseMode,
   verifiedContact,
+  isSharedSession = false,
+  currentParticipantId = null,
+  participantCount = 1,
+  sessionCode = null,
+  busyItemId = null,
+  canModifyCart = true,
   onClearCart,
   onUpdateCartItemQty,
   onRemoveCartItem,
@@ -72,7 +84,11 @@ export function OrderCartPanel({
         <div className="ord-cart__head-left">
           <Store size={17} strokeWidth={1.7} className="ord-cart__head-icon" aria-hidden="true" />
           <h2 className="ord-cart__title">
-            {effectiveBrowseMode ? 'Your Order' : 'Table Order'}
+            {effectiveBrowseMode
+              ? 'Your Order'
+              : isSharedSession
+                ? 'Shared Table Cart'
+                : 'Table Order'}
           </h2>
         </div>
 
@@ -91,7 +107,19 @@ export function OrderCartPanel({
         </div>
       </div>
 
-      {verifiedContact && (
+      {isSharedSession && (
+        <div className="ord-cart__shared-bar">
+          <span className="ord-cart__shared-info">
+            <Users size={13} aria-hidden="true" />
+            <span>
+              {participantCount} {participantCount === 1 ? 'diner' : 'diners'} synced
+              {sessionCode ? ` · ${sessionCode}` : ''}
+            </span>
+          </span>
+        </div>
+      )}
+
+      {verifiedContact && !isSharedSession && (
         <p className="ord-cart__host">
           Guest: {verifiedContact.name} · {verifiedContact.phone}
         </p>
@@ -100,8 +128,14 @@ export function OrderCartPanel({
       {cart.length === 0 ? (
         <div className="ord-cart__empty">
           <EmptyClocheIcon />
-          <p className="ord-cart__empty-title">Your cart is empty.</p>
-          <p className="ord-cart__empty-sub">Add dishes to get started.</p>
+          <p className="ord-cart__empty-title">
+            {isSharedSession ? 'Shared cart is empty.' : 'Your cart is empty.'}
+          </p>
+          <p className="ord-cart__empty-sub">
+            {isSharedSession
+              ? 'Anyone at your table can add dishes here in real time.'
+              : 'Add dishes to get started.'}
+          </p>
         </div>
       ) : (
         <>
@@ -109,19 +143,26 @@ export function OrderCartPanel({
             <span>
               {cartSummary.totalCount} {cartSummary.totalCount === 1 ? 'item' : 'items'}
             </span>
-            <button
-              type="button"
-              className="ord-cart__clear"
-              onClick={onClearCart}
-            >
-              Clear all
-            </button>
+            {canModifyCart && (
+              <button
+                type="button"
+                className="ord-cart__clear"
+                disabled={Boolean(busyItemId)}
+                onClick={onClearCart}
+              >
+                Clear all
+              </button>
+            )}
           </div>
 
           <ul className="ord-cart__list">
             {cart.map((c) => {
               const base = c.variant ? c.variant.price : c.item.basePrice;
               const unit = base + c.addons.reduce((s, a) => s + a.price, 0);
+              const isRowBusy = busyItemId === (c.cartItemId || c.key) || busyItemId === 'ALL';
+              const isSelf =
+                Boolean(currentParticipantId && c.addedByParticipantId === currentParticipantId);
+
               return (
                 <li key={c.key} className="ord-cart__item">
                   <div className="ord-cart__item-top">
@@ -140,42 +181,53 @@ export function OrderCartPanel({
                       {c.notes && (
                         <p className="ord-cart__item-note">&ldquo;{c.notes}&rdquo;</p>
                       )}
+                      {isSharedSession && c.addedByName && (
+                        <p className="ord-cart__item-author">
+                          Added by <strong>{isSelf ? `${c.addedByName} (You)` : c.addedByName}</strong> ·{' '}
+                          {formatInr(unit)} each
+                        </p>
+                      )}
                     </div>
                     <span className="ord-cart__item-price">
                       {formatInr(unit * c.quantity)}
                     </span>
                   </div>
 
-                  <div className="ord-cart__item-controls">
-                    <div className="ord-stepper ord-stepper--sm">
+                  {canModifyCart && (
+                    <div className="ord-cart__item-controls">
+                      <div className="ord-stepper ord-stepper--sm">
+                        <button
+                          type="button"
+                          className="ord-stepper__btn"
+                          disabled={isRowBusy}
+                          aria-label={`Decrease ${c.item.name}`}
+                          onClick={() => onUpdateCartItemQty(c.key, -1)}
+                        >
+                          <Minus size={13} strokeWidth={2} />
+                        </button>
+                        <span className="ord-stepper__val">{c.quantity}</span>
+                        <button
+                          type="button"
+                          className="ord-stepper__btn"
+                          disabled={isRowBusy}
+                          aria-label={`Increase ${c.item.name}`}
+                          onClick={() => onUpdateCartItemQty(c.key, 1)}
+                        >
+                          <Plus size={13} strokeWidth={2} />
+                        </button>
+                      </div>
+
                       <button
                         type="button"
-                        className="ord-stepper__btn"
-                        aria-label={`Decrease ${c.item.name}`}
-                        onClick={() => onUpdateCartItemQty(c.key, -1)}
+                        className="ord-cart__remove"
+                        disabled={isRowBusy}
+                        onClick={() => onRemoveCartItem(c.key)}
+                        aria-label={`Remove ${c.item.name} from cart`}
                       >
-                        <Minus size={13} strokeWidth={2} />
-                      </button>
-                      <span className="ord-stepper__val">{c.quantity}</span>
-                      <button
-                        type="button"
-                        className="ord-stepper__btn"
-                        aria-label={`Increase ${c.item.name}`}
-                        onClick={() => onUpdateCartItemQty(c.key, 1)}
-                      >
-                        <Plus size={13} strokeWidth={2} />
+                        <Trash2 size={14} strokeWidth={1.7} />
                       </button>
                     </div>
-
-                    <button
-                      type="button"
-                      className="ord-cart__remove"
-                      onClick={() => onRemoveCartItem(c.key)}
-                      aria-label={`Remove ${c.item.name} from cart`}
-                    >
-                      <Trash2 size={14} strokeWidth={1.7} />
-                    </button>
-                  </div>
+                  )}
                 </li>
               );
             })}
@@ -191,22 +243,24 @@ export function OrderCartPanel({
               <span>{formatInr(cartSummary.estTax)}</span>
             </div>
             <div className="ord-cart__grand">
-              <span>Estimated Total</span>
+              <span>Total Cart Value</span>
               <span>{formatInr(cartSummary.total)}</span>
             </div>
           </div>
         </>
       )}
 
-      <button
-        type="button"
-        disabled={cart.length === 0}
-        onClick={onProceedToCheckout}
-        className="ord-btn ord-btn--primary ord-btn--full"
-      >
-        <span>Place Order</span>
-        <ArrowRight size={15} strokeWidth={1.85} aria-hidden="true" />
-      </button>
+      <div className="ord-cart__footer">
+        <button
+          type="button"
+          disabled={cart.length === 0 || !tableData?.canOrder || !canModifyCart}
+          onClick={onProceedToCheckout}
+          className="ord-btn ord-btn--primary ord-btn--full"
+        >
+          <span>{isSharedSession ? 'Submit Shared Order' : 'Place Order'}</span>
+          <ArrowRight size={15} />
+        </button>
+      </div>
     </div>
   );
 }

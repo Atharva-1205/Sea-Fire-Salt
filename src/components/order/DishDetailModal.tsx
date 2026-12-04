@@ -6,6 +6,7 @@ import { DietIndicator } from './MenuDishCard';
 interface DishDetailModalProps {
   item: MenuCatalogItem | null;
   imgSrc: string | null;
+  readOnly?: boolean;
   variantId: string;
   addonIds: string[];
   qty: number;
@@ -21,6 +22,7 @@ interface DishDetailModalProps {
 export function DishDetailModal({
   item,
   imgSrc,
+  readOnly = false,
   variantId,
   addonIds,
   qty,
@@ -83,17 +85,23 @@ export function DishDetailModal({
               </h2>
             </div>
 
-            {!imgSrc && (
-              <button
-                type="button"
-                className="ord-icon-btn"
-                onClick={onClose}
-                aria-label="Close dish details"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
+                {!imgSrc && (
+                  <button
+                    type="button"
+                    className="ord-icon-btn"
+                    onClick={onClose}
+                    aria-label="Close dish details"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+
+              {item.isAvailable === false && (
+                <p className="ord-card__unavail-text" style={{ marginBottom: '0.5rem' }}>
+                  Currently Unavailable
+                </p>
+              )}
 
           {item.description && (
             <p className="ord-modal__desc">{item.description}</p>
@@ -147,51 +155,68 @@ export function DishDetailModal({
             </div>
           )}
 
-          <div className="ord-modal__row">
-            <div className="ord-field">
-              <label>Quantity</label>
-              <div className="ord-stepper ord-stepper--lg">
-                <button
-                  type="button"
-                  className="ord-stepper__btn"
-                  onClick={() => onChangeQty(Math.max(1, qty - 1))}
-                  aria-label="Decrease quantity"
-                >
-                  <Minus size={14} />
+          {!readOnly && (
+            <>
+              <div className="ord-modal__row">
+                <div className="ord-field">
+                  <label>Quantity</label>
+                  <div className="ord-stepper ord-stepper--lg">
+                    <button
+                      type="button"
+                      className="ord-stepper__btn"
+                      onClick={() => onChangeQty(Math.max(1, qty - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="ord-stepper__val">{qty}</span>
+                    <button
+                      type="button"
+                      className="ord-stepper__btn"
+                      onClick={() => onChangeQty(Math.min(50, qty + 1))}
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="ord-field">
+                  <label htmlFor="ord-dish-note">Special Instructions</label>
+                  <input
+                    id="ord-dish-note"
+                    className="ord-input"
+                    value={notes}
+                    onChange={(e) => onChangeNotes(e.target.value)}
+                    placeholder="Less spicy, no garlic..."
+                  />
+                </div>
+              </div>
+
+              <div className="ord-modal__actions">
+                <button type="button" className="ord-btn ord-btn--outline" onClick={onClose}>
+                  Cancel
                 </button>
-                <span className="ord-stepper__val">{qty}</span>
                 <button
                   type="button"
-                  className="ord-stepper__btn"
-                  onClick={() => onChangeQty(Math.min(50, qty + 1))}
-                  aria-label="Increase quantity"
+                  disabled={item.isAvailable === false}
+                  className="ord-btn ord-btn--primary"
+                  onClick={onAddToCart}
                 >
-                  <Plus size={14} />
+                  <span>Add to Order</span>
+                  {!item.isApc && <span>· {formatInr(lineTotal)}</span>}
                 </button>
               </div>
-            </div>
+            </>
+          )}
 
-            <div className="ord-field">
-              <label htmlFor="ord-dish-note">Special Instructions</label>
-              <input
-                id="ord-dish-note"
-                className="ord-input"
-                value={notes}
-                onChange={(e) => onChangeNotes(e.target.value)}
-                placeholder="Less spicy, no garlic..."
-              />
+          {readOnly && (
+            <div className="ord-modal__actions">
+              <button type="button" className="ord-btn ord-btn--outline" onClick={onClose}>
+                Close
+              </button>
             </div>
-          </div>
-
-          <div className="ord-modal__actions">
-            <button type="button" className="ord-btn ord-btn--outline" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="button" className="ord-btn ord-btn--primary" onClick={onAddToCart}>
-              <span>Add to Order</span>
-              {!item.isApc && <span>· {formatInr(lineTotal)}</span>}
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>

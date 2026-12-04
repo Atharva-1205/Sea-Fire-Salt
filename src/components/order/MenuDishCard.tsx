@@ -36,15 +36,19 @@ interface MenuDishCardProps {
   item: MenuCatalogItem;
   imgSrc: string | null;
   cartQuantity?: number;
-  onAddQuick: (item: MenuCatalogItem) => void;
-  onUpdateQuickQty: (item: MenuCatalogItem, delta: number) => void;
-  onOpenDetail: (item: MenuCatalogItem) => void;
+  readOnly?: boolean;
+  showDescription?: boolean;
+  onAddQuick?: (item: MenuCatalogItem) => void;
+  onUpdateQuickQty?: (item: MenuCatalogItem, delta: number) => void;
+  onOpenDetail?: (item: MenuCatalogItem) => void;
 }
 
 export function MenuDishCard({
   item,
   imgSrc,
   cartQuantity = 0,
+  readOnly = false,
+  showDescription = false,
   onAddQuick,
   onUpdateQuickQty,
   onOpenDetail,
@@ -55,11 +59,11 @@ export function MenuDishCard({
 
   const handleActionClick = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation();
-    if (!item.isAvailable) return;
+    if (!item.isAvailable || readOnly) return;
     if (hasCustomization) {
-      onOpenDetail(item);
+      onOpenDetail?.(item);
     } else {
-      onAddQuick(item);
+      onAddQuick?.(item);
     }
   };
 
@@ -68,7 +72,7 @@ export function MenuDishCard({
       className={`ord-card ${!imgSrc ? 'ord-card--compact' : ''} ${
         !item.isAvailable ? 'is-unavailable' : ''
       }`}
-      onClick={() => item.isAvailable && onOpenDetail(item)}
+      onClick={() => (item.isAvailable || readOnly) && onOpenDetail?.(item)}
     >
       {imgSrc ? (
         <div className="ord-card__media">
@@ -102,9 +106,14 @@ export function MenuDishCard({
       )}
 
       <div className="ord-card__body">
-        <div className="ord-card__title-row">
-          <DietIndicator diet={item.dietType} />
-          <h3 className="ord-card__title">{item.name}</h3>
+        <div>
+          <div className="ord-card__title-row">
+            <DietIndicator diet={item.dietType} />
+            <h3 className="ord-card__title">{item.name}</h3>
+          </div>
+          {showDescription && item.description ? (
+            <p className="ord-card__desc">{item.description}</p>
+          ) : null}
         </div>
 
         <div className="ord-card__footer">
@@ -123,58 +132,60 @@ export function MenuDishCard({
             ) : null}
           </div>
 
-          <div
-            className="ord-card__action"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {!item.isAvailable ? (
-              <button
-                type="button"
-                disabled
-                className="ord-add-circle is-disabled"
-                aria-label={`${item.name} is unavailable`}
-              >
-                <Plus size={16} strokeWidth={1.8} />
-              </button>
-            ) : !hasCustomization && cartQuantity > 0 ? (
-              <div className="ord-stepper" role="group" aria-label={`Quantity for ${item.name}`}>
+          {!readOnly && (
+            <div
+              className="ord-card__action"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {!item.isAvailable ? (
                 <button
                   type="button"
-                  className="ord-stepper__btn"
-                  onClick={() => onUpdateQuickQty(item, -1)}
-                  aria-label={`Decrease quantity of ${item.name}`}
+                  disabled
+                  className="ord-add-circle is-disabled"
+                  aria-label={`${item.name} is unavailable`}
                 >
-                  <Minus size={14} strokeWidth={2} />
+                  <Plus size={16} strokeWidth={1.8} />
                 </button>
-                <span className="ord-stepper__val">{cartQuantity}</span>
+              ) : !hasCustomization && cartQuantity > 0 ? (
+                <div className="ord-stepper" role="group" aria-label={`Quantity for ${item.name}`}>
+                  <button
+                    type="button"
+                    className="ord-stepper__btn"
+                    onClick={() => onUpdateQuickQty?.(item, -1)}
+                    aria-label={`Decrease quantity of ${item.name}`}
+                  >
+                    <Minus size={14} strokeWidth={2} />
+                  </button>
+                  <span className="ord-stepper__val">{cartQuantity}</span>
+                  <button
+                    type="button"
+                    className="ord-stepper__btn"
+                    onClick={() => onUpdateQuickQty?.(item, 1)}
+                    aria-label={`Increase quantity of ${item.name}`}
+                  >
+                    <Plus size={14} strokeWidth={2} />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  className="ord-stepper__btn"
-                  onClick={() => onUpdateQuickQty(item, 1)}
-                  aria-label={`Increase quantity of ${item.name}`}
+                  className={`ord-add-circle ${cartQuantity > 0 ? 'has-items' : ''}`}
+                  onClick={handleActionClick}
+                  aria-label={
+                    hasCustomization
+                      ? `Customise and add ${item.name}`
+                      : `Add ${item.name} to cart`
+                  }
                 >
-                  <Plus size={14} strokeWidth={2} />
+                  {cartQuantity > 0 ? (
+                    <span className="ord-add-circle__count">{cartQuantity}</span>
+                  ) : (
+                    <Plus size={16} strokeWidth={1.85} />
+                  )}
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={`ord-add-circle ${cartQuantity > 0 ? 'has-items' : ''}`}
-                onClick={handleActionClick}
-                aria-label={
-                  hasCustomization
-                    ? `Customise and add ${item.name}`
-                    : `Add ${item.name} to cart`
-                }
-              >
-                {cartQuantity > 0 ? (
-                  <span className="ord-add-circle__count">{cartQuantity}</span>
-                ) : (
-                  <Plus size={16} strokeWidth={1.85} />
-                )}
-              </button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>
